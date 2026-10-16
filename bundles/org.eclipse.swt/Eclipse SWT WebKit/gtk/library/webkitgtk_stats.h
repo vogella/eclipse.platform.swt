@@ -124,7 +124,6 @@ typedef enum {
 	webkit_1web_1view_1get_1estimated_1load_1progress_FUNC,
 	webkit_1web_1view_1get_1find_1controller_FUNC,
 	webkit_1web_1view_1get_1main_1resource_FUNC,
-	webkit_1web_1view_1get_1page_1id_FUNC,
 	webkit_1web_1view_1get_1settings_FUNC,
 	webkit_1web_1view_1get_1title_FUNC,
 	webkit_1web_1view_1get_1uri_FUNC,
