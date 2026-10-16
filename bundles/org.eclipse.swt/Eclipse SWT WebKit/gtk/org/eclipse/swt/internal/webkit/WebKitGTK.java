@@ -390,9 +390,6 @@ public static final native int webkit_web_view_can_show_mime_type(long web_view,
 public static final native double webkit_web_view_get_estimated_load_progress(long web_view);
 
 /** @method flags=dynamic */
-public static final native long webkit_web_view_get_page_id(long web_view);
-
-/** @method flags=dynamic */
 public static final native long webkit_web_view_get_settings(long web_view);
 
 /** @method flags=dynamic */
