@@ -95,7 +95,6 @@ import org.eclipse.swt.widgets.*;
  */
 class WebKit extends WebBrowser {
 	long webView;
-	long pageId;
 
 	int failureCount;
 
@@ -802,8 +801,6 @@ public void create (Composite parent, int style) {
 		OS.g_signal_connect (webView, OS.focus_out_event, JSDOMEventProc.getAddress (), WIDGET_EVENT);
 	}
 	// if connecting any other special gtk event to webkit, add SWT.* to w2_passThroughSwtEvents above.
-
-	this.pageId = WebKitGTK.webkit_web_view_get_page_id (webView);
 
 	if (!GTK.GTK4) {
 		OS.g_signal_connect (webView, OS.key_press_event, JSDOMEventProc.getAddress (),  	WIDGET_EVENT);
