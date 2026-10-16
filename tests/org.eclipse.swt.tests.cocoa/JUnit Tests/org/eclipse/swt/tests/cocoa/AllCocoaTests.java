@@ -25,7 +25,11 @@ import org.junit.platform.suite.api.Suite;
 	Test_cocoa_ImageGCAlpha.class,
 	Test_cocoa_DefaultFont.class,
 	Test_cocoa_ReleasedChildren.class,
-	Test_cocoa_GCCopyArea.class
+	Test_cocoa_GCCopyArea.class,
+	Test_cocoa_AccessibleRoles.class,
+	Test_cocoa_AccessibleAttributes.class,
+	Test_cocoa_TransferRegisterType.class,
+	Test_org_eclipse_swt_internal_cocoa_Smoke.class
 })
 
 public class AllCocoaTests {
