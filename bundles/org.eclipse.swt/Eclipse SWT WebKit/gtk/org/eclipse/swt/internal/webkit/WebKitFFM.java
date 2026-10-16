@@ -325,7 +325,6 @@ public class WebKitFFM {
 	private static final class webkit_web_view_can_go_forward { static final MethodHandle H = downcall("webkit_web_view_can_go_forward", FunctionDescriptor.of(JAVA_INT, JAVA_LONG)); }
 	private static final class webkit_web_view_can_show_mime_type { static final MethodHandle H = downcall("webkit_web_view_can_show_mime_type", FunctionDescriptor.of(JAVA_INT, JAVA_LONG, JAVA_LONG)); }
 	private static final class webkit_web_view_get_estimated_load_progress { static final MethodHandle H = downcall("webkit_web_view_get_estimated_load_progress", FunctionDescriptor.of(JAVA_DOUBLE, JAVA_LONG)); }
-	private static final class webkit_web_view_get_page_id { static final MethodHandle H = downcall("webkit_web_view_get_page_id", FunctionDescriptor.of(JAVA_LONG, JAVA_LONG)); }
 	private static final class webkit_web_view_get_settings { static final MethodHandle H = downcall("webkit_web_view_get_settings", FunctionDescriptor.of(JAVA_LONG, JAVA_LONG)); }
 	private static final class webkit_web_view_get_user_content_manager { static final MethodHandle H = downcall("webkit_web_view_get_user_content_manager", FunctionDescriptor.of(JAVA_LONG, JAVA_LONG)); }
 	private static final class webkit_web_view_get_title { static final MethodHandle H = downcall("webkit_web_view_get_title", FunctionDescriptor.of(JAVA_LONG, JAVA_LONG)); }
@@ -923,14 +922,6 @@ public class WebKitFFM {
 	public static double webkit_web_view_get_estimated_load_progress(long web_view) {
 		try {
 			return (double) webkit_web_view_get_estimated_load_progress.H.invokeExact(web_view);
-		} catch (Throwable t) {
-			throw rethrow(t);
-		}
-	}
-
-	public static long webkit_web_view_get_page_id(long web_view) {
-		try {
-			return (long) webkit_web_view_get_page_id.H.invokeExact(web_view);
 		} catch (Throwable t) {
 			throw rethrow(t);
 		}
