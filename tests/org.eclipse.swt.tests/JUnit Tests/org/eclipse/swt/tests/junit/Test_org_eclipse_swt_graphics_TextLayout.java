@@ -626,6 +626,19 @@ public void test_getAlignment() {
 }
 
 @Test
+public void test_setOrientationRightToLeftLayout() {
+	assumeTrue(SwtTestUtil.isCocoa, "GTK mirrors positions for right-to-left layouts, Cocoa does not");
+	TextLayout layout = new TextLayout(display);
+	layout.setText("abc.");
+	layout.setWidth(200);
+	assertEquals(0, layout.getLineBounds(0).x);
+	layout.setOrientation(SWT.RIGHT_TO_LEFT);
+	assertTrue(layout.getLineBounds(0).x > 0, "line must be aligned to the right edge");
+	assertTrue(layout.getBounds(3, 3).x < layout.getBounds(0, 0).x, "period must be left of the letters");
+	layout.dispose();
+}
+
+@Test
 public void test_getOrientation() {
 	TextLayout layout = new TextLayout(display);
 	layout.setOrientation(SWT.LEFT_TO_RIGHT);
