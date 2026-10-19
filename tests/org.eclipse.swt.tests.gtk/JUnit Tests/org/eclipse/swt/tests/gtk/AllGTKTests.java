@@ -22,6 +22,7 @@ import org.junit.platform.suite.api.Suite;
 	Test_GtkButton.class,
 	Test_GtkCombo.class,
 	Test_GtkDisplayPost.class,
+	Test_GtkDarkTheme.class,
 	Test_GtkConverter.class,
 	Test_GtkDevice.class,
 	Test_GtkMenu.class,
