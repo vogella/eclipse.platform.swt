@@ -28,6 +28,7 @@ import org.junit.platform.suite.api.Suite;
 	Test_cocoa_GCCopyArea.class,
 	Test_cocoa_Canvas.class,
 	Test_cocoa_ImageAlphaData.class,
+	Test_cocoa_AccessibleChildValue.class,
 })
 
 public class AllCocoaTests {
