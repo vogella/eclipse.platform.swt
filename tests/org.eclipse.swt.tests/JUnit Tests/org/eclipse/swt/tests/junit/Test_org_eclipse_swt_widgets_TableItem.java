@@ -67,6 +67,22 @@ public void test_ConstructorLorg_eclipse_swt_widgets_TableII() {
 }
 
 @Test
+public void test_getBoundsI_checkStyleRightToLeft() {
+	assumeFalse(SwtTestUtil.isGTK4(), "The GTK4 cell rectangle of a right-to-left tree view is not mirrored like GTK3");
+	Table rtlTable = new Table(shell, SWT.CHECK | SWT.RIGHT_TO_LEFT);
+	rtlTable.setBounds(0, 0, 200, 150);
+	TableItem item = new TableItem(rtlTable, SWT.NONE);
+	item.setText("Item");
+	shell.open();
+	SwtTestUtil.processEvents();
+
+	Rectangle bounds = item.getBounds(0);
+	assertTrue(bounds.width > 0, "Cell bounds must have a positive width but are " + bounds);
+	assertTrue(bounds.x >= 0 && bounds.x + bounds.width <= rtlTable.getSize().x,
+			"Cell bounds " + bounds + " must lie inside the table of width " + rtlTable.getSize().x);
+}
+
+@Test
 public void test_getBoundsI() {
 	// TODO Fix GTK and Cocoa failure.
 	assumeFalse(SwtTestUtil.isGTK || SwtTestUtil.isCocoa, "known failure on GTK and Cocoa");
