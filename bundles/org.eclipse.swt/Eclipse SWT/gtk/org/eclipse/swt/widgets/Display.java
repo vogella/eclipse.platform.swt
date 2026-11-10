@@ -1329,6 +1329,7 @@ void createDisplay (DeviceData data) {
 	settingsChangedCallback = new Callback (this, "settingsChangedProc", 3); //$NON-NLS-1$
 	settingsChangedProc = settingsChangedCallback.getAddress ();
 	OS.g_signal_connect (GTK.gtk_settings_get_default(), OS.notify_gtk_theme, settingsChangedProc, 0);
+	if (GTK.GTK4) OS.g_signal_connect (GTK.gtk_settings_get_default(), OS.notify_theme_change, settingsChangedProc, 0);
 }
 
 /**
@@ -5254,6 +5255,7 @@ boolean runSettings () {
 		Shell shell = shells [i];
 		if (!shell.isDisposed ()) {
 			shell.fixStyle ();
+			shell.updateDefaultForeground ();
 			shell.redraw (true);
 			shell.layout (true, true);
 		}
