@@ -127,10 +127,6 @@ public static int XExposeEvent_sizeof() {
 	return (int) org.eclipse.swt.internal.gtk.Structs_FFM.XExposeEvent_SIZEOF;
 }
 
-public static int XFocusChangeEvent_sizeof() {
-	return (int) org.eclipse.swt.internal.gtk.Structs_FFM.XFocusChangeEvent_SIZEOF;
-}
-
 private static final class MH_XFree {
 	static final MethodHandle MH = FFM.downcall("XFree", FunctionDescriptor.ofVoid(JAVA_LONG));
 }
@@ -3607,20 +3603,6 @@ public static void memmove(org.eclipse.swt.internal.gtk.XExposeEvent arg0, long 
 	}
 }
 
-private static final class MH_memmove__Lorg_eclipse_swt_internal_gtk_XFocusChangeEvent_2JJ {
-	static final MethodHandle MH = FFM.downcall("memmove", FunctionDescriptor.ofVoid(ADDRESS, JAVA_LONG, JAVA_LONG));
-}
-public static void memmove(org.eclipse.swt.internal.gtk.XFocusChangeEvent arg0, long arg1, long arg2) {
-	try (Arena arena = Arena.ofConfined()) {
-		MemorySegment lparg0 = arg0 == null ? MemorySegment.NULL : arena.allocate(org.eclipse.swt.internal.gtk.Structs_FFM.XFocusChangeEvent_SIZEOF, 16);
-		MH_memmove__Lorg_eclipse_swt_internal_gtk_XFocusChangeEvent_2JJ.MH.invokeExact(lparg0, arg1, arg2);
-		if (arg0 != null) org.eclipse.swt.internal.gtk.Structs_FFM.XFocusChangeEvent_read(lparg0, arg0);
-		FFM.checkCallbackException();
-	} catch (Throwable e) {
-		throw FFM.rethrow(e);
-	}
-}
-
 private static final class MH_pango_1attr_1background_1new {
 	static final MethodHandle MH = FFM.downcall("pango_attr_background_new", FunctionDescriptor.of(JAVA_LONG, JAVA_SHORT, JAVA_SHORT, JAVA_SHORT));
 }
@@ -4036,6 +4018,20 @@ private static final class MH_pango_1context_1set_1language {
 public static void pango_context_set_language(long arg0, long arg1) {
 	try {
 		MH_pango_1context_1set_1language.MH.invokeExact(arg0, arg1);
+		FFM.checkCallbackException();
+	} catch (Throwable e) {
+		throw FFM.rethrow(e);
+	}
+}
+
+private static final class MH_pango_1fc_1font_1map_1config_1changed {
+	static final MethodHandle MH = FFM.downcallOptional("pango_fc_font_map_config_changed", FunctionDescriptor.ofVoid(JAVA_LONG));
+}
+public static void pango_fc_font_map_config_changed(long arg0) {
+	try {
+		if (MH_pango_1fc_1font_1map_1config_1changed.MH != null) {
+			MH_pango_1fc_1font_1map_1config_1changed.MH.invokeExact(arg0);
+		}
 		FFM.checkCallbackException();
 	} catch (Throwable e) {
 		throw FFM.rethrow(e);

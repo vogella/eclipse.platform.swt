@@ -460,20 +460,4 @@ public static void XExposeEvent_write(MemorySegment s, org.eclipse.swt.internal.
 	s.set(JAVA_INT_UNALIGNED, 56L, o.count);
 }
 
-public static final long XFocusChangeEvent_SIZEOF = 48L;
-public static final long XFocusChangeEvent_MODE_OFFSET = 40L;
-public static final long XFocusChangeEvent_DETAIL_OFFSET = 44L;
-
-public static void XFocusChangeEvent_read(MemorySegment s, org.eclipse.swt.internal.gtk.XFocusChangeEvent o) {
-	org.eclipse.swt.internal.gtk.Structs_FFM.XAnyEvent_read(s, o);
-	o.mode = s.get(JAVA_INT_UNALIGNED, 40L);
-	o.detail = s.get(JAVA_INT_UNALIGNED, 44L);
-}
-
-public static void XFocusChangeEvent_write(MemorySegment s, org.eclipse.swt.internal.gtk.XFocusChangeEvent o) {
-	org.eclipse.swt.internal.gtk.Structs_FFM.XAnyEvent_write(s, o);
-	s.set(JAVA_INT_UNALIGNED, 40L, o.mode);
-	s.set(JAVA_INT_UNALIGNED, 44L, o.detail);
-}
-
 }

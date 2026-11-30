@@ -24,10 +24,6 @@ public final class WebKitGTK_FFM {
 
 private static final SymbolLookup LOOKUP = FFM.GTK4 ? FFM.library("libwebkitgtk-6.0.so.4") : FFM.library("libwebkit2gtk-4.1.so.0", "libwebkit2gtk-4.0.so.37");
 
-public static int GdkRectangle_sizeof() {
-	return (int) org.eclipse.swt.internal.webkit.Structs_FFM.GdkRectangle_SIZEOF;
-}
-
 private static final class MH_JSObjectGetProperty {
 	static final MethodHandle MH = FFM.downcallOptional(LOOKUP, "JSObjectGetProperty", FunctionDescriptor.of(JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG, ADDRESS));
 }
@@ -254,22 +250,6 @@ public static boolean jsc_value_is_string(long arg0) {
 		byte rc = 0;
 		if (MH_jsc_1value_1is_1string.MH != null) {
 			rc = (byte) MH_jsc_1value_1is_1string.MH.invokeExact(arg0);
-		}
-		FFM.checkCallbackException();
-		return (rc != 0);
-	} catch (Throwable e) {
-		throw FFM.rethrow(e);
-	}
-}
-
-private static final class MH_jsc_1value_1is_1typed_1array {
-	static final MethodHandle MH = FFM.downcallOptional(LOOKUP, "jsc_value_is_typed_array", FunctionDescriptor.of(JAVA_BYTE, JAVA_LONG));
-}
-public static boolean jsc_value_is_typed_array(long arg0) {
-	try {
-		byte rc = 0;
-		if (MH_jsc_1value_1is_1typed_1array.MH != null) {
-			rc = (byte) MH_jsc_1value_1is_1typed_1array.MH.invokeExact(arg0);
 		}
 		FFM.checkCallbackException();
 		return (rc != 0);
@@ -652,184 +632,6 @@ public static long webkit_credential_new(byte[] arg0, byte[] arg1, int arg2) {
 	}
 }
 
-private static final class MH_webkit_1dom_1event_1target_1add_1event_1listener {
-	static final MethodHandle MH = FFM.downcallOptional(LOOKUP, "webkit_dom_event_target_add_event_listener", FunctionDescriptor.of(JAVA_INT, JAVA_LONG, ADDRESS, JAVA_LONG, JAVA_INT, JAVA_LONG));
-}
-public static int webkit_dom_event_target_add_event_listener(long arg0, byte[] arg1, long arg2, int arg3, long arg4) {
-	try (Arena arena = Arena.ofConfined()) {
-		MemorySegment lparg1 = FFM.copyIn(arena, arg1);
-		int rc = 0;
-		if (MH_webkit_1dom_1event_1target_1add_1event_1listener.MH != null) {
-			rc = (int) MH_webkit_1dom_1event_1target_1add_1event_1listener.MH.invokeExact(arg0, lparg1, arg2, arg3, arg4);
-		}
-		FFM.copyOut(lparg1, arg1);
-		FFM.checkCallbackException();
-		return rc;
-	} catch (Throwable e) {
-		throw FFM.rethrow(e);
-	}
-}
-
-private static final class MH_webkit_1dom_1mouse_1event_1get_1alt_1key {
-	static final MethodHandle MH = FFM.downcallOptional(LOOKUP, "webkit_dom_mouse_event_get_alt_key", FunctionDescriptor.of(JAVA_INT, JAVA_LONG));
-}
-public static int webkit_dom_mouse_event_get_alt_key(long arg0) {
-	try {
-		int rc = 0;
-		if (MH_webkit_1dom_1mouse_1event_1get_1alt_1key.MH != null) {
-			rc = (int) MH_webkit_1dom_1mouse_1event_1get_1alt_1key.MH.invokeExact(arg0);
-		}
-		FFM.checkCallbackException();
-		return rc;
-	} catch (Throwable e) {
-		throw FFM.rethrow(e);
-	}
-}
-
-private static final class MH_webkit_1dom_1mouse_1event_1get_1button {
-	static final MethodHandle MH = FFM.downcallOptional(LOOKUP, "webkit_dom_mouse_event_get_button", FunctionDescriptor.of(JAVA_SHORT, JAVA_LONG));
-}
-public static short webkit_dom_mouse_event_get_button(long arg0) {
-	try {
-		short rc = 0;
-		if (MH_webkit_1dom_1mouse_1event_1get_1button.MH != null) {
-			rc = (short) MH_webkit_1dom_1mouse_1event_1get_1button.MH.invokeExact(arg0);
-		}
-		FFM.checkCallbackException();
-		return rc;
-	} catch (Throwable e) {
-		throw FFM.rethrow(e);
-	}
-}
-
-private static final class MH_webkit_1dom_1mouse_1event_1get_1ctrl_1key {
-	static final MethodHandle MH = FFM.downcallOptional(LOOKUP, "webkit_dom_mouse_event_get_ctrl_key", FunctionDescriptor.of(JAVA_INT, JAVA_LONG));
-}
-public static int webkit_dom_mouse_event_get_ctrl_key(long arg0) {
-	try {
-		int rc = 0;
-		if (MH_webkit_1dom_1mouse_1event_1get_1ctrl_1key.MH != null) {
-			rc = (int) MH_webkit_1dom_1mouse_1event_1get_1ctrl_1key.MH.invokeExact(arg0);
-		}
-		FFM.checkCallbackException();
-		return rc;
-	} catch (Throwable e) {
-		throw FFM.rethrow(e);
-	}
-}
-
-private static final class MH_webkit_1dom_1mouse_1event_1get_1meta_1key {
-	static final MethodHandle MH = FFM.downcallOptional(LOOKUP, "webkit_dom_mouse_event_get_meta_key", FunctionDescriptor.of(JAVA_INT, JAVA_LONG));
-}
-public static int webkit_dom_mouse_event_get_meta_key(long arg0) {
-	try {
-		int rc = 0;
-		if (MH_webkit_1dom_1mouse_1event_1get_1meta_1key.MH != null) {
-			rc = (int) MH_webkit_1dom_1mouse_1event_1get_1meta_1key.MH.invokeExact(arg0);
-		}
-		FFM.checkCallbackException();
-		return rc;
-	} catch (Throwable e) {
-		throw FFM.rethrow(e);
-	}
-}
-
-private static final class MH_webkit_1dom_1mouse_1event_1get_1screen_1x {
-	static final MethodHandle MH = FFM.downcallOptional(LOOKUP, "webkit_dom_mouse_event_get_screen_x", FunctionDescriptor.of(JAVA_LONG, JAVA_LONG));
-}
-public static long webkit_dom_mouse_event_get_screen_x(long arg0) {
-	try {
-		long rc = 0;
-		if (MH_webkit_1dom_1mouse_1event_1get_1screen_1x.MH != null) {
-			rc = (long) MH_webkit_1dom_1mouse_1event_1get_1screen_1x.MH.invokeExact(arg0);
-		}
-		FFM.checkCallbackException();
-		return rc;
-	} catch (Throwable e) {
-		throw FFM.rethrow(e);
-	}
-}
-
-private static final class MH_webkit_1dom_1mouse_1event_1get_1screen_1y {
-	static final MethodHandle MH = FFM.downcallOptional(LOOKUP, "webkit_dom_mouse_event_get_screen_y", FunctionDescriptor.of(JAVA_LONG, JAVA_LONG));
-}
-public static long webkit_dom_mouse_event_get_screen_y(long arg0) {
-	try {
-		long rc = 0;
-		if (MH_webkit_1dom_1mouse_1event_1get_1screen_1y.MH != null) {
-			rc = (long) MH_webkit_1dom_1mouse_1event_1get_1screen_1y.MH.invokeExact(arg0);
-		}
-		FFM.checkCallbackException();
-		return rc;
-	} catch (Throwable e) {
-		throw FFM.rethrow(e);
-	}
-}
-
-private static final class MH_webkit_1dom_1mouse_1event_1get_1shift_1key {
-	static final MethodHandle MH = FFM.downcallOptional(LOOKUP, "webkit_dom_mouse_event_get_shift_key", FunctionDescriptor.of(JAVA_INT, JAVA_LONG));
-}
-public static int webkit_dom_mouse_event_get_shift_key(long arg0) {
-	try {
-		int rc = 0;
-		if (MH_webkit_1dom_1mouse_1event_1get_1shift_1key.MH != null) {
-			rc = (int) MH_webkit_1dom_1mouse_1event_1get_1shift_1key.MH.invokeExact(arg0);
-		}
-		FFM.checkCallbackException();
-		return rc;
-	} catch (Throwable e) {
-		throw FFM.rethrow(e);
-	}
-}
-
-private static final class MH_webkit_1dom_1ui_1event_1get_1char_1code {
-	static final MethodHandle MH = FFM.downcallOptional(LOOKUP, "webkit_dom_ui_event_get_char_code", FunctionDescriptor.of(JAVA_LONG, JAVA_LONG));
-}
-public static long webkit_dom_ui_event_get_char_code(long arg0) {
-	try {
-		long rc = 0;
-		if (MH_webkit_1dom_1ui_1event_1get_1char_1code.MH != null) {
-			rc = (long) MH_webkit_1dom_1ui_1event_1get_1char_1code.MH.invokeExact(arg0);
-		}
-		FFM.checkCallbackException();
-		return rc;
-	} catch (Throwable e) {
-		throw FFM.rethrow(e);
-	}
-}
-
-private static final class MH_webkit_1dom_1ui_1event_1get_1detail {
-	static final MethodHandle MH = FFM.downcallOptional(LOOKUP, "webkit_dom_ui_event_get_detail", FunctionDescriptor.of(JAVA_LONG, JAVA_LONG));
-}
-public static long webkit_dom_ui_event_get_detail(long arg0) {
-	try {
-		long rc = 0;
-		if (MH_webkit_1dom_1ui_1event_1get_1detail.MH != null) {
-			rc = (long) MH_webkit_1dom_1ui_1event_1get_1detail.MH.invokeExact(arg0);
-		}
-		FFM.checkCallbackException();
-		return rc;
-	} catch (Throwable e) {
-		throw FFM.rethrow(e);
-	}
-}
-
-private static final class MH_webkit_1dom_1ui_1event_1get_1key_1code {
-	static final MethodHandle MH = FFM.downcallOptional(LOOKUP, "webkit_dom_ui_event_get_key_code", FunctionDescriptor.of(JAVA_LONG, JAVA_LONG));
-}
-public static long webkit_dom_ui_event_get_key_code(long arg0) {
-	try {
-		long rc = 0;
-		if (MH_webkit_1dom_1ui_1event_1get_1key_1code.MH != null) {
-			rc = (long) MH_webkit_1dom_1ui_1event_1get_1key_1code.MH.invokeExact(arg0);
-		}
-		FFM.checkCallbackException();
-		return rc;
-	} catch (Throwable e) {
-		throw FFM.rethrow(e);
-	}
-}
-
 private static final class MH_webkit_1download_1cancel {
 	static final MethodHandle MH = FFM.downcallOptional(LOOKUP, "webkit_download_cancel", FunctionDescriptor.ofVoid(JAVA_LONG));
 }
@@ -884,22 +686,6 @@ public static long webkit_download_get_response(long arg0) {
 		long rc = 0;
 		if (MH_webkit_1download_1get_1response.MH != null) {
 			rc = (long) MH_webkit_1download_1get_1response.MH.invokeExact(arg0);
-		}
-		FFM.checkCallbackException();
-		return rc;
-	} catch (Throwable e) {
-		throw FFM.rethrow(e);
-	}
-}
-
-private static final class MH_webkit_1download_1get_1type {
-	static final MethodHandle MH = FFM.downcallOptional(LOOKUP, "webkit_download_get_type", FunctionDescriptor.of(JAVA_LONG));
-}
-public static long webkit_download_get_type() {
-	try {
-		long rc = 0;
-		if (MH_webkit_1download_1get_1type.MH != null) {
-			rc = (long) MH_webkit_1download_1get_1type.MH.invokeExact();
 		}
 		FFM.checkCallbackException();
 		return rc;
@@ -1308,22 +1094,6 @@ public static void webkit_policy_decision_ignore(long arg0) {
 	}
 }
 
-private static final class MH_webkit_1response_1policy_1decision_1get_1request {
-	static final MethodHandle MH = FFM.downcallOptional(LOOKUP, "webkit_response_policy_decision_get_request", FunctionDescriptor.of(JAVA_LONG, JAVA_LONG));
-}
-public static long webkit_response_policy_decision_get_request(long arg0) {
-	try {
-		long rc = 0;
-		if (MH_webkit_1response_1policy_1decision_1get_1request.MH != null) {
-			rc = (long) MH_webkit_1response_1policy_1decision_1get_1request.MH.invokeExact(arg0);
-		}
-		FFM.checkCallbackException();
-		return rc;
-	} catch (Throwable e) {
-		throw FFM.rethrow(e);
-	}
-}
-
 private static final class MH_webkit_1response_1policy_1decision_1get_1response {
 	static final MethodHandle MH = FFM.downcallOptional(LOOKUP, "webkit_response_policy_decision_get_response", FunctionDescriptor.of(JAVA_LONG, JAVA_LONG));
 }
@@ -1616,22 +1386,6 @@ public static long webkit_web_context_get_security_manager(long arg0) {
 		long rc = 0;
 		if (MH_webkit_1web_1context_1get_1security_1manager.MH != null) {
 			rc = (long) MH_webkit_1web_1context_1get_1security_1manager.MH.invokeExact(arg0);
-		}
-		FFM.checkCallbackException();
-		return rc;
-	} catch (Throwable e) {
-		throw FFM.rethrow(e);
-	}
-}
-
-private static final class MH_webkit_1web_1context_1get_1type {
-	static final MethodHandle MH = FFM.downcallOptional(LOOKUP, "webkit_web_context_get_type", FunctionDescriptor.of(JAVA_LONG));
-}
-public static long webkit_web_context_get_type() {
-	try {
-		long rc = 0;
-		if (MH_webkit_1web_1context_1get_1type.MH != null) {
-			rc = (long) MH_webkit_1web_1context_1get_1type.MH.invokeExact();
 		}
 		FFM.checkCallbackException();
 		return rc;
