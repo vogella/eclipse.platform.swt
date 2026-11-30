@@ -37,14 +37,21 @@ import org.eclipse.swt.events.SelectionAdapter;
 import org.eclipse.swt.events.SelectionEvent;
 import org.eclipse.swt.events.ShellEvent;
 import org.eclipse.swt.events.ShellListener;
+import org.eclipse.swt.graphics.Color;
+import org.eclipse.swt.graphics.GC;
+import org.eclipse.swt.graphics.Image;
+import org.eclipse.swt.graphics.ImageData;
 import org.eclipse.swt.graphics.Point;
+import org.eclipse.swt.graphics.RGB;
 import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.graphics.Region;
 import org.eclipse.swt.layout.FillLayout;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
+import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Event;
+import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
 import org.junit.jupiter.api.BeforeEach;
@@ -1204,6 +1211,69 @@ private static void assertEventuallySize(Shell sized, int width, int height) thr
 }
 
 @Test
+public void test_open_paintsAfterReturning() throws InterruptedException {
+	// natively the first paint comes from the event loop, so a listener added right after open() sees it
+	Display display = shell.getDisplay();
+	Shell first = new Shell(display, SWT.NO_TRIM);
+	first.setSize(184, 48);
+	first.open();
+	SwtTestUtil.processEvents();
+	first.dispose();
+	Shell host = new Shell(display, SWT.NO_TRIM);
+	try {
+		host.setSize(184, 48);
+		Label label = new Label(host, SWT.NONE);
+		label.setText("File name:");
+		label.setBounds(12, 12, 160, 24);
+		int[] paints = new int[1];
+		label.addListener(SWT.Paint, e -> paints[0]++);
+		host.open();
+		if (SwtTestUtil.isWindows) {
+			// win32 paints the shell synchronously in open() with UpdateWindow
+			assertTrue(paints[0] > 0, "no paint inside open()");
+			return;
+		}
+		assertEquals(0, paints[0], "painted inside open()");
+		boolean[] painted = new boolean[1];
+		label.addListener(SWT.Paint, e -> painted[0] = true);
+		SwtTestUtil.processEvents(3000, () -> painted[0]);
+		assertTrue(painted[0], "no paint after open()");
+	} finally {
+		host.dispose();
+	}
+}
+
+@Test
+public void test_open_keepsFocusWhenTheWindowIsFocusedWhileMapping() {
+	// without a window manager the X focus follows the pointer once it reverted to the root window,
+	// so the new shell is focused by the X server while open() still waits for it
+	assumeTrue(SwtTestUtil.isGTK && SwtTestUtil.isX11());
+	Display display = shell.getDisplay();
+	Point cursor = display.getCursorLocation();
+	Shell focused = new Shell(display);
+	focused.setBounds(500, 500, 100, 100);
+	focused.open();
+	SwtTestUtil.processEvents();
+	focused.dispose();
+	SwtTestUtil.processEvents();
+	Shell dialog = new Shell(display, SWT.DIALOG_TRIM | SWT.RESIZE);
+	try {
+		dialog.setLayout(new GridLayout());
+		new Text(dialog, SWT.SINGLE | SWT.BORDER);
+		Text second = new Text(dialog, SWT.SINGLE | SWT.BORDER);
+		dialog.setBounds(100, 50, 500, 400);
+		display.setCursorLocation(300, 200);
+		SwtTestUtil.processEvents();
+		second.setFocus();
+		dialog.open();
+		assertTrue(second.isFocusControl(), "focus moved to " + display.getFocusControl());
+	} finally {
+		dialog.dispose();
+		display.setCursorLocation(cursor);
+	}
+}
+
+@Test
 public void test_open_keepsRequestedSize() throws InterruptedException {
 	openSizedShell(400, 300).dispose();
 }
@@ -1366,6 +1436,33 @@ public void test_setMinimumSizeII_setMaximumSizeII_bothHold() throws Interrupted
 		assertEventuallySize(sized, 400, 300);
 	} finally {
 		sized.dispose();
+	}
+}
+
+@Test
+public void test_print_drawsShellBackground() {
+	assumeTrue(SwtTestUtil.isCocoa, "the shell background is checked on Cocoa");
+	Shell printed = new Shell(shell.getDisplay(), SWT.NO_TRIM);
+	Image image = new Image(printed.getDisplay(), 300, 200);
+	try {
+		printed.setBackground(printed.getDisplay().getSystemColor(SWT.COLOR_WHITE));
+		printed.setBounds(0, 0, 300, 200);
+		Composite child = new Composite(printed, SWT.NONE);
+		child.setBackground(printed.getDisplay().getSystemColor(SWT.COLOR_RED));
+		child.setBounds(10, 10, 30, 30);
+		printed.open();
+		SwtTestUtil.processEvents();
+		GC gc = new GC(image);
+		gc.setBackground(new Color(255, 0, 255));
+		gc.fillRectangle(0, 0, 300, 200);
+		assertTrue(printed.print(gc));
+		gc.dispose();
+		ImageData data = image.getImageData();
+		assertEquals(new RGB(255, 255, 255), data.palette.getRGB(data.getPixel(150, 100)), "shell background");
+		assertEquals(new RGB(255, 0, 0), data.palette.getRGB(data.getPixel(20, 20)), "child");
+	} finally {
+		image.dispose();
+		printed.dispose();
 	}
 }
 }

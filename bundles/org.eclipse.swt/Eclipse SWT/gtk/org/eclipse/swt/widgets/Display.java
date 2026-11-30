@@ -148,6 +148,8 @@ public class Display extends Device implements Executor {
 	double untargetableMenuRowX, untargetableMenuRowY;
 	boolean untargetableMenuRowSeen;
 	long notifyProc;
+	/** GTK4 only: composites that follow is-focus of their focus controller. */
+	final java.util.Map<Long, Composite> focusNotifyControllers = new java.util.HashMap<>();
 	long computeSizeProc;
 	Callback windowCallback2, windowCallback3, windowCallback4, windowCallback5, windowCallback6;
 	Callback changeValue;
@@ -202,6 +204,9 @@ public class Display extends Device implements Executor {
 	/* GTK4: depth of focusProc() calls, and popovers disposed meanwhile, see Shell.releaseHandle() */
 	int focusProcDepth;
 	ArrayList<Long> disposedPopovers = new ArrayList<>();
+	/* GTK4 drops a focus change made while another one is being delivered, so it is replayed afterwards */
+	boolean gtk4Focusing;
+	long gtk4PendingFocus;
 
 	Tracker tracker;
 
@@ -2252,7 +2257,7 @@ String gtk_css_create_css_color_string (String background, String foreground, in
 GdkRGBA gtk_css_parse_background (String css, String precise) {
 	String shortOutput;
 	int startIndex;
-	GdkRGBA rgba = new GdkRGBA ();
+	GdkRGBA rgba = null;
 	if (css.isEmpty()) return COLOR_WIDGET_BACKGROUND_RGBA;
 	String searched = "";
 	/*
@@ -2288,7 +2293,7 @@ GdkRGBA gtk_css_parse_background (String css, String precise) {
 		shortOutput = searched.substring (startIndex + 13);
 		rgba = gtk_css_property_to_rgba (shortOutput);
 	}
-	return rgba;
+	return rgba != null ? rgba : new GdkRGBA ();
 }
 
 String gtk_css_provider_to_string (long provider) {
@@ -2322,7 +2327,7 @@ String gtk_css_provider_to_string (long provider) {
  */
 GdkRGBA gtk_css_parse_foreground (String css, String precise) {
 	if (css.isEmpty()) return COLOR_WIDGET_FOREGROUND_RGBA;
-	GdkRGBA rgba = new GdkRGBA ();
+	GdkRGBA rgba;
 	String searched = "";
 	/*
 	 * This section allows for finer searching: for example
@@ -2377,10 +2382,9 @@ GdkRGBA gtk_css_parse_foreground (String css, String precise) {
  */
 GdkRGBA gtk_css_property_to_rgba(String property) {
 	GdkRGBA rgba = new GdkRGBA ();
-	String [] propertyParsed = new String [1];
-	//Note that we still need to remove the ";" character from the input string
-	propertyParsed = property.split (";");
-	GDK.gdk_rgba_parse (rgba, Converter.wcsToMbcs (propertyParsed[0], true));
+	// Strip the ";" and anything after it
+	int end = property.indexOf (';');
+	GDK.gdk_rgba_parse (rgba, Converter.wcsToMbcs (end >= 0 ? property.substring (0, end) : property, true));
 	return rgba;
 }
 
@@ -2690,24 +2694,11 @@ public static boolean isSystemDarkTheme () {
 public void setDarkThemePreferred(boolean preferred) {
 	checkDevice();
 	OS.setTheme(preferred);
-	if (GTK.GTK4) {
-		/*
-		 * Re-initialize the cached system colors so that widgets created or repainted
-		 * after this call pick up the correct dark/light theme background and
-		 * foreground colors. GTK3 uses gtk_draw which calls
-		 * gtk_render_background(context, cairo, ...). This asks GTK's live style
-		 * context to paint the background — the style context is always up-to-date with
-		 * the current theme setting, so it reflects dark/light dynamically without any
-		 * cached values.
-		 *
-		 * GTK4 removed the draw signal entirely. SWT replaced it with
-		 * snapshotBackground which uses Cairo-based custom painting via
-		 * drawBackground() → control.getBackgroundGdkRGBA() → defaultBackground() → the
-		 * cached COLOR_WIDGET_BACKGROUND_RGBA. That cache is only populated at Display
-		 * creation time, so it goes stale when the theme is changed afterwards.
-		 */
-		initializeSystemColors();
-	}
+	/*
+	 * The system colors are cached, so re-read them for the new theme variant.
+	 * On GTK4 widgets also paint their background from these cached values.
+	 */
+	initializeSystemColors();
 }
 
 int getLastEventTime () {
@@ -6304,6 +6295,11 @@ void layoutProc(long surface, int width, int height, long user_data) {
 }
 
 long notifyProc (long object, long param_spec, long user_data) {
+	if (user_data == Widget.NOTIFY_FOCUS) {
+		Composite composite = focusNotifyControllers.get (object);
+		if (composite != null) composite.gtk4_focusNotify (object);
+		return 0;
+	}
 	Widget widget = getWidget (object);
 	if (widget == null) {
 		widget = getWidget (user_data);

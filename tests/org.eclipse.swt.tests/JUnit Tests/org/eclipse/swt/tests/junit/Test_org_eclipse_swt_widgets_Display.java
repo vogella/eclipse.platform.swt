@@ -36,6 +36,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.SWTException;
+import org.eclipse.swt.graphics.Color;
 import org.eclipse.swt.graphics.DeviceData;
 import org.eclipse.swt.graphics.Font;
 import org.eclipse.swt.graphics.FontData;
@@ -1294,7 +1295,7 @@ public void test_setCursorLocationII(TestInfo info) {
 				Screenshots.takeScreenshot(getClass(), info.getDisplayName()); // Bug 528968 This call causes crash on Wayland.
 				fail("\nExpected:"+location.toString()+"  Actual:"+actual.toString());
 			}
-		} else {
+		} else if (SwtTestUtil.verbose) {
 			System.out.println(getClass().getName() + "#" + info.getDisplayName() + ": actual == " + actual);
 		}
 
@@ -1325,7 +1326,7 @@ public void test_setCursorLocationLorg_eclipse_swt_graphics_Point(TestInfo info)
 				Screenshots.takeScreenshot(getClass(), info.getDisplayName()); // Bug 528968 This call causes crash on Wayland.
 				fail("\nExpected:"+location.toString()+"  Actual:"+actual.toString());
 			}
-		} else {
+		} else if (SwtTestUtil.verbose) {
 			System.out.println(getClass().getName() + "#" + info.getDisplayName() + ": actual == " + actual);
 		}
 	} finally {
@@ -1721,7 +1722,32 @@ public void test_setWarningsZ() {
 
 @Test
 public void test_isSystemDarkTheme() {
-	System.out.println("org.eclipse.swt.widgets.Display.isSystemDarkTheme(): " + Display.isSystemDarkTheme());
+	boolean isDarkTheme = Display.isSystemDarkTheme();
+	if (SwtTestUtil.verbose) {
+		System.out.println("org.eclipse.swt.widgets.Display.isSystemDarkTheme(): " + isDarkTheme);
+	}
 }
 
+
+@Test
+public void test_setDarkThemePreferredChangesSystemColorsOnGtk4() {
+	Display display = new Display();
+	try {
+		assumeTrue(SwtTestUtil.isGTK4(), "GTK4 only");
+		int before = brightness(display.getSystemColor(SWT.COLOR_LIST_BACKGROUND));
+		display.setDarkThemePreferred(true);
+		SwtTestUtil.processEvents(3000, () -> brightness(display.getSystemColor(SWT.COLOR_LIST_BACKGROUND)) < before);
+		assertTrue(brightness(display.getSystemColor(SWT.COLOR_LIST_BACKGROUND)) < before,
+				"COLOR_LIST_BACKGROUND must get darker");
+		display.setDarkThemePreferred(false);
+	} catch (InterruptedException e) {
+		Thread.currentThread().interrupt();
+	} finally {
+		display.dispose();
+	}
+}
+
+private static int brightness(Color color) {
+	return color.getRed() + color.getGreen() + color.getBlue();
+}
 }

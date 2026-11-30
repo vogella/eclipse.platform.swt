@@ -130,16 +130,12 @@ public class Shell extends Decorations {
 	int glContextCount;
 	boolean opened, moved, resized, fullScreen, center, deferFlushing, scrolling, isPopup;
 	Control lastActive;
-	Rectangle normalBounds;
 	boolean keyInputHappened;
 	NSRect currentFrame;
 	NSRect fullScreenFrame;
 	ToolBar toolBar;
 	Map<NSWindow, Integer> windowEmbedCounts;
 	MenuItem escMenuItem;
-
-	static int DEFAULT_CLIENT_WIDTH = -1;
-	static int DEFAULT_CLIENT_HEIGHT = -1;
 
 /**
  * Constructs a new instance of this class. This is equivalent
@@ -495,12 +491,7 @@ void attachObserversToWindow(NSWindow newWindow) {
 	hostWindowClass = newHostWindowClass;
 
 	if (windowEmbedCounts == null) windowEmbedCounts = new HashMap<>();
-	Integer embedCount = windowEmbedCounts.get(hostWindow);
-	if (embedCount == null) {
-		embedCount = Integer.valueOf(0);
-	}
-	embedCount = Integer.valueOf(embedCount.intValue() + 1);
-	windowEmbedCounts.put(hostWindow, embedCount);
+	windowEmbedCounts.merge(hostWindow, 1, Integer::sum);
 
 	// Register for notifications. An embedded shell has no control over the host window,
 	// so it isn't correct to install a delegate.
@@ -1281,11 +1272,6 @@ public boolean isEnabled () {
 }
 
 @Override
-boolean isEnabledCursor () {
-	return true;
-}
-
-@Override
 boolean isResizing () {
 	return (state & RESIZING) != 0;
 }
@@ -1400,30 +1386,6 @@ NSWindow parentWindow () {
 }
 
 @Override
-public boolean print (GC gc) {
-	checkWidget ();
-	if (gc == null) error (SWT.ERROR_NULL_ARGUMENT);
-	if (gc.isDisposed ()) error (SWT.ERROR_INVALID_ARGUMENT);
-	// Print only the client area (children) without shell decorations
-	Control [] children = _getChildren ();
-	for (Control child : children) {
-		Rectangle bounds = child.getBounds();
-		// Save the graphics state before transforming
-		NSGraphicsContext.static_saveGraphicsState();
-		NSGraphicsContext.setCurrentContext(gc.handle);
-		// Create and apply translation transform for child's position
-		NSAffineTransform transform = NSAffineTransform.transform();
-		transform.translateXBy(bounds.x, bounds.y);
-		transform.concat();
-		// Print the child control
-		child.print(gc);
-		// Restore the graphics state
-		NSGraphicsContext.static_restoreGraphicsState();
-	}
-	return true;
-}
-
-@Override
 void register () {
 	/*
 	 * Note that if there are multiple SWT_AWT shells only the last one created
@@ -1484,14 +1446,9 @@ void removeObserversFromWindow () {
 	NSNotificationCenter.defaultCenter().removeObserver(windowDelegate);
 
 	if (hostWindow != null) {
-		Integer embedCount = (Integer) windowEmbedCounts.get(hostWindow);
-		if (embedCount == null) {
-			embedCount = Integer.valueOf(0);
-		}
-		embedCount = Integer.valueOf(embedCount.intValue() - 1);
-		windowEmbedCounts.put(hostWindow, embedCount);
+		int embedCount = windowEmbedCounts.merge(hostWindow, -1, Integer::sum);
 
-		if (embedCount.intValue() <= 0) {
+		if (embedCount <= 0) {
 			windowEmbedCounts.remove(hostWindow);
 			if (hostWindowClass != 0) OS.object_setClass(hostWindow.id, hostWindowClass);
 			display.removeWidget(hostWindow);
