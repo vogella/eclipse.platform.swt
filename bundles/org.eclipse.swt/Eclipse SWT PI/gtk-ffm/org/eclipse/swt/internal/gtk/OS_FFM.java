@@ -4042,6 +4042,20 @@ public static void pango_context_set_language(long arg0, long arg1) {
 	}
 }
 
+private static final class MH_pango_1fc_1font_1map_1config_1changed {
+	static final MethodHandle MH = FFM.downcallOptional("pango_fc_font_map_config_changed", FunctionDescriptor.ofVoid(JAVA_LONG));
+}
+public static void pango_fc_font_map_config_changed(long arg0) {
+	try {
+		if (MH_pango_1fc_1font_1map_1config_1changed.MH != null) {
+			MH_pango_1fc_1font_1map_1config_1changed.MH.invokeExact(arg0);
+		}
+		FFM.checkCallbackException();
+	} catch (Throwable e) {
+		throw FFM.rethrow(e);
+	}
+}
+
 private static final class MH_pango_1font_1description_1copy {
 	static final MethodHandle MH = FFM.downcall("pango_font_description_copy", FunctionDescriptor.of(JAVA_LONG, JAVA_LONG));
 }
