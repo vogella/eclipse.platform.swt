@@ -283,8 +283,7 @@ protected static Widget[] getWidgetTable(Display display) {
 		Widget[] widgetTable = (Widget[]) field.get(display);
 		return widgetTable;
 	} catch (Throwable t) {
-		t.printStackTrace();
-		return null;
+		throw new AssertionError("Could not access Display.widgetTable", t);
 	}
 }
 
