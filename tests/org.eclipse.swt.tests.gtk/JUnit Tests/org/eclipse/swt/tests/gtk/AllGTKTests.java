@@ -21,6 +21,7 @@ import org.junit.platform.suite.api.Suite;
 @SelectClasses({
 	Test_GtkButton.class,
 	Test_GtkCombo.class,
+	Test_GtkCursorLocation.class,
 	Test_GtkDisplayPost.class,
 	Test_GtkDarkTheme.class,
 	Test_GtkConverter.class,
