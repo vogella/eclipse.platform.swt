@@ -55,7 +55,7 @@ done
 for platform in "${PLATFORMS[@]}"; do
 	case "$platform" in
 		gtk)
-			for root in "Eclipse SWT PI/gtk" "Eclipse SWT PI/cairo" "Eclipse SWT OpenGL/glx" "Eclipse SWT WebKit/gtk" "Eclipse SWT AWT/gtk"; do
+			for root in "Eclipse SWT PI/gtk" "Eclipse SWT PI/cairo" "Eclipse SWT OpenGL/glx" "Eclipse SWT AWT/gtk"; do
 				rewrite "$TOOLS/ffm/report-gtk/supported.txt" "$SWT/$root" "${gtk_implementations[@]}"
 			done ;;
 		win32)

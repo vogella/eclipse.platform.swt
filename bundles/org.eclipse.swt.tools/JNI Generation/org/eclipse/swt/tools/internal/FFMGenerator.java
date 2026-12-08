@@ -57,8 +57,7 @@ public class FFMGenerator extends JNIGenerator {
 
 	/** Libraries the JNI glue of a natives class dlopens itself instead of linking against, as a lookup expression. */
 	static final Map<String, String> LOOKUPS = Map.of(
-		"org.eclipse.swt.internal.opengl.glx.GLX", "FFM.library(\"libGL.so.1\")",
-		"org.eclipse.swt.internal.webkit.WebKitGTK", "FFM.GTK4 ? FFM.library(\"libwebkitgtk-6.0.so.4\") : FFM.library(\"libwebkit2gtk-4.1.so.0\", \"libwebkit2gtk-4.0.so.37\")");
+		"org.eclipse.swt.internal.opengl.glx.GLX", "FFM.library(\"libGL.so.1\")");
 
 	/** Natives classes of the GTK3 compile only: the JNI library of GTK4 has none of them. */
 	static final Set<String> GTK3_CLASSES = Set.of("org.eclipse.swt.internal.gtk3.GTK3");

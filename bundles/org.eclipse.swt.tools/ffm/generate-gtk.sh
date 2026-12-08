@@ -49,7 +49,6 @@ GTK_FLAGS="$(pkg-config --cflags gtk+-3.0 gtk+-unix-print-3.0)"
 CAIRO_FLAGS="$(pkg-config --cflags cairo)"
 ATK_FLAGS="$(pkg-config --cflags atk gtk+-3.0 gtk+-unix-print-3.0)"
 GLX_FLAGS="$(pkg-config --cflags gl x11)"
-WEBKIT_FLAGS="$(pkg-config --cflags gio-2.0 gtk+-3.0)"
 # the flags of the GTK4 build in make_linux.mak
 GTK4_FLAGS="$(pkg-config --cflags gtk4 gtk4-x11 gtk4-unix-print)"
 ATK4_FLAGS="$(pkg-config --cflags atk gtk4 gtk4-unix-print)"
@@ -64,10 +63,9 @@ UNITS=(
 	"org.eclipse.swt.internal.cairo.Cairo|Eclipse SWT PI/cairo/library/cairo.c|$CAIRO_FLAGS"
 	"org.eclipse.swt.internal.accessibility.gtk.ATK|Eclipse SWT PI/gtk/library/atk.c|$ATK_FLAGS"
 	"org.eclipse.swt.internal.opengl.glx.GLX|Eclipse SWT OpenGL/glx/library/glx.c|$GLX_FLAGS"
-	"org.eclipse.swt.internal.webkit.WebKitGTK|Eclipse SWT WebKit/gtk/library/webkitgtk.c|$WEBKIT_FLAGS"
 )
 
-# the same natives classes compiled for GTK4; c.c, cairo.c, glx.c and webkitgtk.c do not depend on the GTK version
+# the same natives classes compiled for GTK4; c.c, cairo.c and glx.c do not depend on the GTK version
 UNITS4=(
 	"org.eclipse.swt.internal.gtk.OS|Eclipse SWT PI/gtk/library/os.c|$GTK4_FLAGS"
 	"org.eclipse.swt.internal.gtk4.GTK4|Eclipse SWT PI/gtk/library/gtk4.c|$GTK4_FLAGS"

@@ -61,7 +61,7 @@ The other 64-bit Linux architectures SWT supports use the same LP64 layouts for 
 * Variadic functions use `Linker.Option.firstVariadicArg` with C default argument promotions, and `flags=sentinel` passes a trailing `NULL`.
 * `flags=dynamic` functions resolve optionally and behave like the JNI glue (no call, result 0) when the symbol is missing.
 * Symbols resolve through the SWT native library loaded by the class loader, whose dependency tree contains GTK, GDK, GLib, Pango, Cairo and ATK.
-* A natives class whose JNI glue dlopens its own library searches that library first: `GLX` uses `libGL.so.1`, `WebKitGTK` the same `libwebkit2gtk-4.1`, `libwebkit2gtk-4.0` or, under GTK4 (`FFM.GTK4`), `libwebkitgtk-6.0` that `webkitgtk.h` picks (`FFMGenerator.LOOKUPS`).
+* A natives class whose JNI glue dlopens its own library searches that library first: `GLX` uses `libGL.so.1` (`FFMGenerator.LOOKUPS`).
 
 ### Not generated
 
@@ -84,7 +84,7 @@ That build runs the regular SWT JUnit tests and can be compared with the Visual 
 
 All scripts live in `bundles/org.eclipse.swt.tools/ffm` and need clang, gcc, the GTK3 development headers, a JDK 25, `xvfb-run` and an Eclipse installation (`ECLIPSE_HOME`) for JDT Core and JUnit.
 
-* `generate-gtk.sh` dumps the clang AST of `c.c`, `os.c`, `gtk3.c`, `cairo.c`, `atk.c`, `glx.c` and `webkitgtk.c`, compiles and runs the layout probes, and writes the generated classes to `Eclipse SWT PI/gtk-ffm` and the report to `report-gtk`.
+* `generate-gtk.sh` dumps the clang AST of `c.c`, `os.c`, `gtk3.c`, `cairo.c`, `atk.c` and `glx.c`, compiles and runs the layout probes, and writes the generated classes to `Eclipse SWT PI/gtk-ffm` and the report to `report-gtk`.
 * `build-gtk.sh jni|ffm` compiles the GTK bundle with plain javac, either stock plus the FFM classes or with the supported natives delegated to FFM.
 * `test-gtk.sh` runs `FFMCrossCheck` and then the SWT JUnit tests on both builds and diffs the outcomes; `SWT_NATIVES` points it at other native libraries.
 * `test/.../FFMBench.java` compares the per-call cost of both implementations.
@@ -128,12 +128,13 @@ The rewriter learns which natives a hand written class implements from the publi
 
 ### OpenGL, WebKit and the AWT bridge
 
-`GLX` and `WebKitGTK` are generated completely, 11 and 136 natives; every WebKit function is `flags=dynamic`, so a missing WebKit makes `WebKit.IsInstalled` report false through a zero version, as with JNI.
+`GLX` is generated completely, 11 natives.
+The GTK `WebKit` browser calls WebKitGTK through upstream SWT's own `WebKitFFM`, so `WebKitGTK` is not rewritten and no longer used.
 `SWT_AWT` needs JNI by definition: JAWT takes a `JNIEnv` and the AWT component as a `jobject`, and the other natives call `sun.awt.X11.XEmbeddedFrame`, which JNI reaches regardless of module encapsulation.
 `FFMJni` calls the JNI function table of the running VM through FFM, from `JNI_GetCreatedJavaVMs` and `GetEnv`, and `FFMAwt` implements the six natives on top of it as `swt_awt.c` does.
 Java objects cross over through a `ThreadLocal` that the JNI side reads and writes with `CallObjectMethod`, because FFM cannot pass references; the class holding it is loaded through the context class loader, since JNI `FindClass` resolves against the JDK frame of the downcall.
 The VM clears a thread's local references whenever any native method returns to Java, which in interpreted code includes memory segment access and `Thread.currentThread()`, so while a reference is live the bridge only makes JNI calls through two prelinked call sites and computes with `long` values; C strings and function pointers are prepared beforehand, and arguments travel in registers through the variadic `Call*Method` functions instead of a `jvalue` array.
-Built this way, `libswt-glx`, `libswt-webkit` and `libswt-awt` are no longer needed.
+Built this way, `libswt-glx` and `libswt-awt` are no longer needed, and upstream's `WebKitFFM` makes `libswt-webkit` unneeded too.
 
 ### Coverage
 
@@ -240,7 +241,7 @@ The committed sources keep their `native` declarations: `bundles/org.eclipse.swt
 The step rewrites `Eclipse SWT PI/gtk` and `Eclipse SWT PI/cairo` in place.
 `C.java` and `Callback.java` sit in folders the win32 and cocoa fragments compile too, which have no FFM implementation, so the step moves them out: a rewritten copy goes to `Eclipse SWT PI/gtk-ffm-shared`, which only the GTK fragments list, and the original to `Eclipse SWT PI/jni-shared`, which only the win32 and cocoa fragments list.
 The step keeps the `Library.loadLibrary` call of every class that still has a native: a product build merges pull requests on top, and a native one of them adds is not in `report-gtk` yet, so it has to keep working through JNI; the rewriter names such natives in its output.
-A class left without natives, such as `C`, `GLX`, `WebKitGTK`, `SWT_AWT` and `OS`, no longer loads its library, so no SWT native library is loaded on GTK3 or GTK4.
+A class left without natives, such as `C`, `GLX`, `SWT_AWT` and `OS`, no longer loads its library, so no SWT native library is loaded on GTK3 or GTK4.
 All five GTK fragments list the FFM source folders, since they all compile the rewritten GTK sources.
 Rewriting the files in the branch instead made every change to `OS.java`, `GTK.java` or `GDK.java` collide with it, which upstream does several times a week.
 Because the declarations stay, the generator keeps its input and the comparison harness keeps its JNI reference.
@@ -366,7 +367,7 @@ Open:
 ### What is generated
 
 `generate-gtk.sh` makes a second pass over the C units the GTK4 build compiles (`os.c`, `gtk4.c`, `atk.c`) with the flags of `make_linux.mak` (`pkg-config gtk4 gtk4-x11 gtk4-unix-print`, `-DGTK4` comes from `os.h`) and runs the layout probes against the GTK4 headers.
-`c.c`, `cairo.c`, `glx.c` and `webkitgtk.c` do not depend on the GTK version and are read once.
+`c.c`, `cairo.c` and `glx.c` do not depend on the GTK version and are read once.
 `GTK4_FFM` is generated from the GTK4 compile alone, and the GTK4 only natives of `OS`, `GDK`, `GTK` and `Graphene` are generated from it, including the new `Graphene_FFM`.
 `gdk_clipboard_read_async` takes a `String[]` as a NULL terminated `char **`, which `FFM.strings` marshals like `swt_getArrayOfStringsUTF`.
 
@@ -436,7 +437,7 @@ GTK widget code does not call `OS.call` itself; the hand written parent class ca
 
 ### Remaining JNI
 
-No native stays on JNI on either version: every native of `OS`, `GDK`, `GTK`, `GTK3`, `GTK4`, `Graphene`, `Cairo`, `ATK`, `GLX`, `WebKitGTK` and `C` is generated or implemented by hand written Java, so the rewriter removes every `Library.loadLibrary` call of the SWT libraries and a GTK4 process loads no `libswt-pi4`.
+No native stays on JNI on either version: every native of `OS`, `GDK`, `GTK`, `GTK3`, `GTK4`, `Graphene`, `Cairo`, `ATK`, `GLX` and `C` is generated or implemented by hand written Java, so the rewriter removes every `Library.loadLibrary` call of the SWT libraries and a GTK4 process loads no `libswt-pi4`.
 `SWT_AWT` needs JNI by definition and goes through `FFMAwt`.
 The 111 natives of `report-gtk/unsupported.txt` are the ones the generator does not read: the `flags=const` constants, the macros and the calls through a function pointer, and the custom C, which `FFMMacros`, `FFMTypes`, `FFMRuntime`, `FFMSwtFixed`, `FFMAccessible` and `FFMConstructorProc` implement.
 The rewriter prints the natives that remain on JNI, which are the ones a merged pull request adds after the report was generated.
