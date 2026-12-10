@@ -362,6 +362,26 @@ public void test_getCaretLineNumber() {
 }
 
 @Test
+public void test_getCaretLineNumberScrolled() {
+	makeCleanEnvironment(false);
+	StringBuilder content = new StringBuilder();
+	for (int i = 0; i < 100; i++) {
+		if (i > 0) content.append(text.getLineDelimiter());
+		content.append("Line ").append(i);
+	}
+	text.setText(content.toString());
+	text.setSize(200, text.getLineHeight() * 5);
+	shell.open();
+	int offset = content.indexOf("Line 60");
+	text.setSelection(offset, offset);
+	text.showSelection();
+	assertEquals(60, text.getCaretLineNumber());
+	text.setSelection(0, 0);
+	text.showSelection();
+	assertEquals(0, text.getCaretLineNumber());
+}
+
+@Test
 public void test_getCaretLocation() {
 	// account for insets when asserting
 	text.setSize(200,50);
@@ -818,6 +838,15 @@ public void test_getTextLimit() {
 	assumeFalse(SwtTestUtil.isGTK, "known failure on GTK");
 	text.setTextLimit(10);
 	assertEquals(10, text.getTextLimit());
+}
+
+@Test
+public void test_getTextLimitDefault() {
+	Text single = new Text(shell, SWT.SINGLE);
+	assertEquals(0x7FFFFFFF, single.getTextLimit());
+	single.setTextLimit(10);
+	single.setTextLimit(Text.LIMIT);
+	assertEquals(0x7FFFFFFF, single.getTextLimit());
 }
 
 @Test

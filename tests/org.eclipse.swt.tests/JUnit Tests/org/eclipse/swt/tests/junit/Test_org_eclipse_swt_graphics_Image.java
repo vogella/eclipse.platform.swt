@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -48,10 +49,12 @@ import org.eclipse.swt.graphics.ImageDataAtSizeProvider;
 import org.eclipse.swt.graphics.ImageDataProvider;
 import org.eclipse.swt.graphics.ImageFileNameProvider;
 import org.eclipse.swt.graphics.ImageGcDrawer;
+import org.eclipse.swt.graphics.ImageLoader;
 import org.eclipse.swt.graphics.PaletteData;
 import org.eclipse.swt.graphics.Point;
 import org.eclipse.swt.graphics.RGB;
 import org.eclipse.swt.graphics.Rectangle;
+import org.eclipse.swt.graphics.Transform;
 import org.eclipse.swt.internal.DPIUtil;
 import org.eclipse.swt.widgets.Display;
 import org.junit.jupiter.api.BeforeEach;
@@ -1126,6 +1129,154 @@ public void test_updateWidthHeightAfterDPIChange() {
 }
 
 @Test
+public void test_imageGcDrawerDrawsAtRequestedZoom() {
+	assumeTrue(SwtTestUtil.isGTK, "Drawing ImageGcDrawer variants at their zoom is verified on GTK only");
+	ImageGcDrawer halfPointDrawer = (gc, width, height) -> {
+		gc.setBackground(display.getSystemColor(SWT.COLOR_BLACK));
+		Transform half = new Transform(display, 0.5f, 0, 0, 0.5f, 0, 0);
+		try {
+			gc.setTransform(half);
+			gc.fillRectangle(0, 0, 1, 1);
+		} finally {
+			gc.setTransform(null);
+			half.dispose();
+		}
+	};
+	Image image = new Image(display, halfPointDrawer, 2, 2);
+	try {
+		ImageData imageData = image.getImageData(200);
+		assertEquals(4, imageData.width);
+		// A half point is exactly one pixel at 200%
+		int black = imageData.palette.getPixel(new RGB(0, 0, 0));
+		int white = imageData.palette.getPixel(new RGB(255, 255, 255));
+		assertEquals(black, imageData.getPixel(0, 0));
+		assertEquals(white, imageData.getPixel(1, 0));
+		assertEquals(white, imageData.getPixel(0, 1));
+		assertEquals(white, imageData.getPixel(1, 1));
+	} finally {
+		image.dispose();
+	}
+}
+
+@Test
+public void test_opaqueImageGcDrawerMatchesPlainImageDrawing() {
+	assumeTrue(SwtTestUtil.isGTK, "The drawing surface type of ImageGcDrawer images is only verified on GTK");
+	int size = 24;
+	ImageGcDrawer drawer = (gc, width, height) -> draw(gc);
+	Image plain = new Image(display, size, size);
+	Image drawn = new Image(display, drawer, size, size);
+	try {
+		GC gc = new GC(plain);
+		try {
+			draw(gc);
+		} finally {
+			gc.dispose();
+		}
+		ImageData expected = plain.getImageData();
+		ImageData actual = drawn.getImageData();
+		assertEquals(expected.width, actual.width);
+		assertEquals(expected.height, actual.height);
+		for (int y = 0; y < expected.height; y++) {
+			for (int x = 0; x < expected.width; x++) {
+				assertEquals(expected.palette.getRGB(expected.getPixel(x, y)), actual.palette.getRGB(actual.getPixel(x, y)), "pixel " + x + "," + y);
+			}
+		}
+	} finally {
+		plain.dispose();
+		drawn.dispose();
+	}
+}
+
+private void draw(GC gc) {
+	gc.setAntialias(SWT.ON);
+	gc.setForeground(display.getSystemColor(SWT.COLOR_DARK_GRAY));
+	gc.drawLine(4, 4, 9, 11);
+	gc.drawLine(9, 11, 4, 18);
+	gc.drawLine(12, 4, 17, 11);
+	gc.drawLine(17, 11, 12, 18);
+	gc.drawString("x", 2, 2, true);
+}
+
+@Test
+public void test_rightToLeftImageGcDrawerMirrorsAtRequestedZoom() {
+	assumeTrue(SwtTestUtil.isGTK, "Drawing ImageGcDrawer variants at their zoom is verified on GTK only");
+	ImageGcDrawer leftColumnDrawer = new ImageGcDrawer() {
+		@Override
+		public void drawOn(GC gc, int width, int height) {
+			gc.setBackground(display.getSystemColor(SWT.COLOR_BLACK));
+			gc.fillRectangle(0, 0, 1, height);
+		}
+
+		@Override
+		public int getGcStyle() {
+			return SWT.RIGHT_TO_LEFT;
+		}
+	};
+	Image image = new Image(display, leftColumnDrawer, 2, 2);
+	try {
+		ImageData imageData = image.getImageData(200);
+		int black = imageData.palette.getPixel(new RGB(0, 0, 0));
+		int white = imageData.palette.getPixel(new RGB(255, 255, 255));
+		assertEquals(white, imageData.getPixel(0, 0));
+		assertEquals(black, imageData.getPixel(3, 0));
+	} finally {
+		image.dispose();
+	}
+}
+
+@Test
+public void test_imageGcDrawerGradientAndClippingAreInPointsAtRequestedZoom() {
+	assumeTrue(SwtTestUtil.isGTK, "Drawing ImageGcDrawer variants at their zoom is verified on GTK only");
+	Rectangle[] clipping = new Rectangle[1];
+	ImageGcDrawer gradientDrawer = (gc, width, height) -> {
+		clipping[0] = gc.getClipping();
+		gc.setForeground(display.getSystemColor(SWT.COLOR_BLACK));
+		gc.setBackground(display.getSystemColor(SWT.COLOR_BLACK));
+		gc.fillGradientRectangle(0, 0, width, height, false);
+	};
+	Image image = new Image(display, gradientDrawer, 2, 2);
+	try {
+		ImageData imageData = image.getImageData(200);
+		assertEquals(new Rectangle(0, 0, 2, 2), clipping[0]);
+		int black = imageData.palette.getPixel(new RGB(0, 0, 0));
+		assertEquals(black, imageData.getPixel(3, 3));
+	} finally {
+		image.dispose();
+	}
+}
+
+@Test
+public void test_transparentImageGcDrawerKeepsSizeAfterDPIChange() {
+	assumeTrue(SwtTestUtil.isGTK, "Drawing ImageGcDrawer variants at their zoom is verified on GTK only");
+	ImageGcDrawer transparentDrawer = new ImageGcDrawer() {
+		@Override
+		public void drawOn(GC gc, int width, int height) {
+			gc.fillRectangle(0, 0, width, height);
+		}
+
+		@Override
+		public int getGcStyle() {
+			return SWT.TRANSPARENT;
+		}
+	};
+	int deviceZoom = DPIUtil.getDeviceZoom();
+	Image image = null;
+	GC gc = null;
+	try {
+		image = new Image(display, transparentDrawer, 16, 16);
+		gc = new GC(display);
+		DPIUtil.setDeviceZoom(deviceZoom * 2);
+		gc.drawImage(image, 0, 0);
+		assertEquals(new Rectangle(0, 0, 16, 16), image.getBounds());
+		assertEquals(DPIUtil.pointToPixel(16, deviceZoom * 2), image.getImageData(deviceZoom * 2).width);
+	} finally {
+		if (gc != null) gc.dispose();
+		if (image != null) image.dispose();
+		DPIUtil.setDeviceZoom(deviceZoom);
+	}
+}
+
+@Test
 public void test_imageDataIsCached() {
 	assumeTrue(SwtTestUtil.isWindows, "On-demand image creation only implemented for Windows");
 	String imagePath = getPath("collapseall.png");
@@ -1335,5 +1486,54 @@ public void test_drawImageAtSize_reevaluatesSizabilityWhenFileNameChanges() thro
 	}
 }
 
+private static ImageData asymmetricImageData(Display display) {
+	Image image = new Image(display, 340, 150);
+	try {
+		GC gc = new GC(image);
+		try {
+			gc.setBackground(display.getSystemColor(SWT.COLOR_WHITE));
+			gc.fillRectangle(0, 0, 340, 150);
+			gc.setForeground(display.getSystemColor(SWT.COLOR_RED));
+			gc.drawLine(0, 0, 339, 149);
+			gc.setBackground(display.getSystemColor(SWT.COLOR_BLUE));
+			gc.fillRectangle(300, 120, 40, 30);
+			gc.setBackground(display.getSystemColor(SWT.COLOR_GREEN));
+			gc.fillRectangle(10, 100, 60, 20);
+		} finally {
+			gc.dispose();
+		}
+		return image.getImageData();
+	} finally {
+		image.dispose();
+	}
 }
 
+private static void assertSamePixels(ImageData expected, ImageData actual) {
+	int[][] points = { {0, 0}, {5, 5}, {170, 85}, {20, 110}, {320, 135}, {339, 0}, {339, 100}, {339, 149}, {0, 149}, {338, 148} };
+	for (int[] p : points) {
+		// compare colors, the palettes of a saved and reloaded image can differ
+		assertEquals(expected.palette.getRGB(expected.getPixel(p[0], p[1])), actual.palette.getRGB(actual.getPixel(p[0], p[1])), "pixel " + p[0] + "," + p[1]);
+	}
+}
+
+@Test
+public void test_getImageData_bytesPerLineMatchesScanlinePad() {
+	ImageData d = asymmetricImageData(display);
+	int expected = ((d.width * d.depth + 7) / 8 + d.scanlinePad - 1) / d.scanlinePad * d.scanlinePad;
+	assertEquals(expected, d.bytesPerLine);
+	assertSamePixels(d, new ImageData(d.width, d.height, d.depth, d.palette, d.scanlinePad, d.data));
+}
+
+@Test
+public void test_getImageData_pngRoundTripKeepsPixels() {
+	ImageData d = asymmetricImageData(display);
+	ByteArrayOutputStream out = new ByteArrayOutputStream();
+	ImageLoader saver = new ImageLoader();
+	saver.data = new ImageData[] { d };
+	saver.save(out, SWT.IMAGE_PNG);
+	ImageData loaded = new ImageLoader().load(new ByteArrayInputStream(out.toByteArray()))[0];
+	assertEquals(d.width, loaded.width);
+	assertEquals(d.height, loaded.height);
+	assertSamePixels(d, loaded);
+}
+}
