@@ -27,6 +27,7 @@ import org.junit.platform.suite.api.Suite;
 	Test_cocoa_ReleasedChildren.class,
 	Test_cocoa_GCCopyArea.class,
 	Test_cocoa_GC.class,
+	Test_cocoa_Canvas.class,
 })
 
 public class AllCocoaTests {
