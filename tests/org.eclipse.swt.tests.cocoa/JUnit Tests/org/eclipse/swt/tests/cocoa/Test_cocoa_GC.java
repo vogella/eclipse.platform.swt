@@ -76,6 +76,24 @@ public class Test_cocoa_GC {
 		assertTrue(!isBlack(data, 12, 12), "pixel must not be drawn at the translated position");
 	}
 
+	@Test
+	public void test_copyArea_displayGC_toImage() {
+		GC gc = new GC(display);
+		Image image = new Image(display, 50, 40);
+		try {
+			gc.copyArea(image, 0, 0);
+			assertTrue(!image.isDisposed());
+			assertEquals(50, image.getBounds().width);
+			assertEquals(40, image.getBounds().height);
+			ImageData data = image.getImageData();
+			assertEquals(50, data.width);
+			assertEquals(40, data.height);
+		} finally {
+			image.dispose();
+			gc.dispose();
+		}
+	}
+
 	/**
 	 * Leak check: setTransform(null) must release the NSAffineTransforms it drops.
 	 */
