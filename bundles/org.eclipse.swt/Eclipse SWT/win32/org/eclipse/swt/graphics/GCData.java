@@ -58,7 +58,8 @@ public final class GCData {
 	public int layout = -1;
 	public long hPen, hOldPen, hBrush, hOldBrush, hNullBitmap,
 		hwnd, gdipGraphics, gdipPen, gdipBrush, gdipFgBrush, gdipBgBrush,
-		gdipFont, hGDIFont;
+		gdipFont, hGDIFont, d2dTarget;
+	public int d2dClipDepth;
 	public float gdipXOffset, gdipYOffset;
 	public int uiState = 0;
 	public boolean focusDrawn;

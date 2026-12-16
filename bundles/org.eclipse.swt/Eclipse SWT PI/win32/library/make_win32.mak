@@ -40,6 +40,11 @@ GDIP_LIB     = $(GDIP_PREFIX)-$(WS_PREFIX)-$(SWT_VERSION).dll
 GDIP_LIBS    = gdiplus.lib
 GDIP_OBJS    = gdip.obj gdip_structs.obj gdip_stats.obj gdip_custom.obj
 
+D2D_PREFIX   = swt-d2d
+D2D_LIB      = $(D2D_PREFIX)-$(WS_PREFIX)-$(SWT_VERSION).dll
+D2D_LIBS     = d2d1.lib d3d11.lib dwrite.lib dxgi.lib
+D2D_OBJS     = d2d.obj
+
 AWT_PREFIX = swt-awt
 AWT_LIB    = $(AWT_PREFIX)-$(WS_PREFIX)-$(SWT_VERSION).dll
 AWT_LIBS   = "$(SWT_JAVA_HOME)\lib\jawt.lib"
@@ -61,7 +66,7 @@ dlllflags = -dll /WX
 guilibsmt = kernel32.lib  ws2_32.lib mswsock.lib advapi32.lib bufferoverflowu.lib user32.lib gdi32.lib comdlg32.lib winspool.lib
 olelibsmt = ole32.lib uuid.lib oleaut32.lib $(guilibsmt)
 
-all: make_osversion make_swt make_awt make_gdip make_wgl
+all: make_osversion make_swt make_awt make_gdip make_d2d make_wgl
 
 .c.obj:
 	cl $(CFLAGS) $*.c
@@ -95,6 +100,15 @@ make_gdip: $(GDIP_OBJS) swt_gdip.res
 	link @templrf
 	del templrf
 
+make_d2d: $(D2D_OBJS) swt_d2d.res
+	echo $(ldebug) $(dlllflags) $(olelibsmt) >templrf
+	echo $(D2D_LIBS) >>templrf
+	echo $(D2D_OBJS) >>templrf
+	echo swt_d2d.res >>templrf
+	echo -out:$(D2D_LIB) >>templrf
+	link @templrf
+	del templrf
+
 make_awt: $(AWT_OBJS) swt_awt.res
 	echo $(ldebug) $(dlllflags) $(guilibsmt) >templrf
 	echo $(AWT_LIBS) >>templrf
@@ -121,6 +135,9 @@ swt_osversion.res:
 
 swt_gdip.res:
 	rc $(RCFLAGS) -DSWT_ORG_FILENAME=\"$(GDIP_LIB)\" -r -fo swt_gdip.res swt_gdip.rc
+
+swt_d2d.res:
+	rc $(RCFLAGS) -DSWT_ORG_FILENAME=\"$(D2D_LIB)\" -r -fo swt_d2d.res swt_d2d.rc
 
 swt_awt.res:
 	rc $(RCFLAGS) -DSWT_ORG_FILENAME=\"$(AWT_LIB)\" -r -fo swt_awt.res swt_awt.rc

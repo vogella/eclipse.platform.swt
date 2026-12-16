@@ -19,6 +19,7 @@ import java.util.function.*;
 import org.eclipse.swt.*;
 import org.eclipse.swt.graphics.*;
 import org.eclipse.swt.internal.*;
+import org.eclipse.swt.internal.d2d.*;
 import org.eclipse.swt.internal.win32.*;
 
 /**
@@ -56,6 +57,8 @@ public class Composite extends Scrollable {
 	WINDOWPOS [] lpwp;
 	Control [] tabList;
 	int layoutCount, backgroundMode;
+	long d2dTarget;
+	int d2dTargetMode;
 
 	static final int TOOLTIP_LIMIT = 4096;
 
@@ -904,6 +907,7 @@ void releaseChildren (boolean destroy) {
 
 @Override
 void releaseWidget () {
+	releaseD2DTarget ();
 	super.releaseWidget ();
 	if ((state & CANVAS) != 0 && (style & SWT.EMBEDDED) != 0) {
 		long hwndChild = OS.GetWindow (handle, OS.GW_CHILD);
@@ -1458,6 +1462,116 @@ LRESULT WM_PARENTNOTIFY (long wParam, long lParam) {
 	return super.WM_PARENTNOTIFY (wParam, lParam);
 }
 
+void releaseD2DTarget () {
+	if (d2dTarget != 0) {
+		D2D.destroyTargetWithCallbacks (d2dTarget);
+		d2dTarget = 0;
+		d2dTargetMode = D2D.MODE_OFF;
+	}
+}
+
+private boolean wmPaintD2D (PAINTSTRUCT ps) {
+	int mode = D2D.getMode ();
+	if (d2dTarget != 0 && d2dTargetMode != mode) {
+		releaseD2DTarget ();
+	}
+	RECT clientRect = new RECT ();
+	OS.GetClientRect (handle, clientRect);
+	int clientW = clientRect.right - clientRect.left;
+	int clientH = clientRect.bottom - clientRect.top;
+	if (clientW <= 0 || clientH <= 0) {
+		return false;
+	}
+
+	if (mode == D2D.MODE_HWND || mode == D2D.MODE_HWND_VSYNC) {
+		if (d2dTarget == 0) {
+			d2dTarget = D2D.createHwndTarget (handle, clientW, clientH, mode == D2D.MODE_HWND_VSYNC);
+			if (d2dTarget == 0) return false;
+			d2dTargetMode = mode;
+		}
+		long hDC = OS.BeginPaint (handle, ps);
+		int width = ps.right - ps.left;
+		int height = ps.bottom - ps.top;
+		if (width != 0 && height != 0) {
+			if (D2D.beginHwndPaint (d2dTarget, hDC, clientW, clientH, ps.left, ps.top, width, height)) {
+				Control control = findBackgroundControl ();
+				if (control == null) control = this;
+				int bgPixel = control.getBackgroundPixel ();
+				if ((style & SWT.NO_BACKGROUND) == 0) {
+					D2D.clear (d2dTarget, bgPixel);
+				}
+				GCData data = new GCData ();
+				data.device = display;
+				data.foreground = getForegroundPixel ();
+				data.background = bgPixel;
+				data.font = SWTFontProvider.getFont (display, OS.SendMessage (handle, OS.WM_GETFONT, 0, 0), nativeZoom);
+				data.uiState = (int)OS.SendMessage (handle, OS.WM_QUERYUISTATE, 0, 0);
+				data.d2dTarget = d2dTarget;
+				GC gc = createNewGC (hDC, data);
+				Event event = new Event ();
+				event.gc = gc;
+				event.setBounds (Win32DPIUtils.pixelToPoint (new Rectangle.OfFloat (ps.left, ps.top, width, height), getAutoscalingZoom ()));
+				sendEvent (SWT.Paint, event);
+				event.gc = null;
+				if (data.focusDrawn && !isDisposed ()) updateUIState ();
+				gc.dispose ();
+				int hr = D2D.endHwndPaint (d2dTarget);
+				if (hr == D2D.D2DERR_RECREATE_TARGET) {
+					releaseD2DTarget ();
+					if (!isDisposed ()) OS.InvalidateRect (handle, null, false);
+				}
+			}
+		}
+		OS.EndPaint (handle, ps);
+		return true;
+	}
+
+	if (mode == D2D.MODE_DC) {
+		if (d2dTarget == 0) {
+			d2dTarget = D2D.createDcTarget ();
+			if (d2dTarget == 0) return false;
+			d2dTargetMode = mode;
+		}
+		long hDC = OS.BeginPaint (handle, ps);
+		int width = ps.right - ps.left;
+		int height = ps.bottom - ps.top;
+		if (width != 0 && height != 0) {
+			// The shared over-allocated Direct2D 1.1 GPU texture acts as the offscreen buffer,
+			// so no redundant BeginBufferedPaint double-copy is needed.
+			if (D2D.beginDcPaint (hDC, ps.left, ps.top, width, height)) {
+				Control control = findBackgroundControl ();
+				if (control == null) control = this;
+				int bgPixel = control.getBackgroundPixel ();
+				if ((style & SWT.NO_BACKGROUND) == 0) {
+					D2D.clear (d2dTarget, bgPixel);
+				}
+				GCData data = new GCData ();
+				data.device = display;
+				data.foreground = getForegroundPixel ();
+				data.background = bgPixel;
+				data.font = SWTFontProvider.getFont (display, OS.SendMessage (handle, OS.WM_GETFONT, 0, 0), nativeZoom);
+				data.uiState = (int)OS.SendMessage (handle, OS.WM_QUERYUISTATE, 0, 0);
+				data.d2dTarget = d2dTarget;
+				GC gc = createNewGC (hDC, data);
+				Event event = new Event ();
+				event.gc = gc;
+				event.setBounds (Win32DPIUtils.pixelToPoint (new Rectangle.OfFloat (ps.left, ps.top, width, height), getAutoscalingZoom ()));
+				sendEvent (SWT.Paint, event);
+				event.gc = null;
+				if (data.focusDrawn && !isDisposed ()) updateUIState ();
+				gc.dispose ();
+				int hr = D2D.endDcPaint ();
+				if (hr == D2D.D2DERR_RECREATE_TARGET) {
+					releaseD2DTarget ();
+				}
+			}
+		}
+		OS.EndPaint (handle, ps);
+		return true;
+	}
+	return false;
+}
+
 @Override
 LRESULT WM_PAINT (long wParam, long lParam) {
 	if ((state & DISPOSE_SENT) != 0) return LRESULT.ZERO;
@@ -1473,6 +1587,11 @@ LRESULT WM_PAINT (long wParam, long lParam) {
 	/* Paint the control and the background */
 	PAINTSTRUCT ps = new PAINTSTRUCT ();
 	if (hooks (SWT.Paint) || filters (SWT.Paint)) {
+		if (D2D.isEnabled () && (style & (SWT.NO_MERGE_PAINTS | SWT.RIGHT_TO_LEFT | SWT.TRANSPARENT)) == 0) {
+			if (wmPaintD2D (ps)) {
+				return LRESULT.ZERO;
+			}
+		}
 
 		/* Use the buffered paint when possible */
 		boolean bufferedPaint = false;
@@ -1697,6 +1816,13 @@ LRESULT WM_SETFONT (long wParam, long lParam) {
 
 @Override
 LRESULT WM_SIZE (long wParam, long lParam) {
+	if (d2dTarget != 0 && (d2dTargetMode == D2D.MODE_HWND || d2dTargetMode == D2D.MODE_HWND_VSYNC)) {
+		int w = OS.LOWORD (lParam);
+		int h = OS.HIWORD (lParam);
+		if (w > 0 && h > 0) {
+			D2D.resizeHwndTarget (d2dTarget, w, h);
+		}
+	}
 	LRESULT result = null;
 	if ((state & RESIZE_DEFERRED) != 0) {
 		result = super.WM_SIZE (wParam, lParam);

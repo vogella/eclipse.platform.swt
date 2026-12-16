@@ -21,6 +21,7 @@ import org.eclipse.swt.*;
 import org.eclipse.swt.graphics.Image.*;
 import org.eclipse.swt.graphics.Region.*;
 import org.eclipse.swt.internal.*;
+import org.eclipse.swt.internal.d2d.*;
 import org.eclipse.swt.internal.gdip.*;
 import org.eclipse.swt.internal.win32.*;
 
@@ -811,6 +812,14 @@ void destroy() {
 	// A failed reapplication leaves the GC detached, i.e. without handle and data,
 	// but the application still disposes it in its ordinary finally block.
 	if (data == null) return;
+	if (data.d2dTarget != 0) {
+		while (data.d2dClipDepth > 0) {
+			D2D.popClip(data.d2dTarget);
+			data.d2dClipDepth--;
+		}
+		D2D.setTransform(data.d2dTarget, 1, 0, 0, 1, 0, 0);
+		data.d2dTarget = 0;
+	}
 	boolean gdip = data.gdipGraphics != 0;
 	disposeGdip();
 	if (gdip && (data.style & SWT.MIRRORED) != 0) {
@@ -1373,6 +1382,23 @@ private class DrawImageToImageOperation extends ImageOperation {
 }
 
 private void drawImage(Image srcImage, int srcX, int srcY, int srcWidth, int srcHeight, int destX, int destY, int destWidth, int destHeight, boolean simple, ImageHandle tempImageHandle) {
+	if (data.d2dTarget != 0 && srcImage.type == SWT.BITMAP) {
+		long d2dBmp = srcImage.getOrCreateD2DBitmap(data.d2dTarget, tempImageHandle);
+		if (d2dBmp != 0) {
+			int imgWidth = tempImageHandle.width();
+			int imgHeight = tempImageHandle.height();
+			if (srcWidth == 0 && srcHeight == 0) {
+				srcWidth = imgWidth;
+				srcHeight = imgHeight;
+			}
+			if (simple) {
+				srcWidth = destWidth = imgWidth;
+				srcHeight = destHeight = imgHeight;
+			}
+			D2D.drawBitmap(data.d2dTarget, d2dBmp, destX, destY, destWidth, destHeight, srcX, srcY, srcWidth, srcHeight, data.alpha / 255.0f, true);
+			return;
+		}
+	}
 	if (data.gdipGraphics == 0) {
 		switch (srcImage.type) {
 			case SWT.BITMAP:
@@ -2041,6 +2067,10 @@ private class DrawLineOperation extends Operation {
 }
 
 private void drawLineInPixels (int x1, int y1, int x2, int y2) {
+	if (data.d2dTarget != 0) {
+		D2D.drawLine(data.d2dTarget, x1, y1, x2, y2, data.foreground, data.alpha / 255.0f, data.lineWidth);
+		return;
+	}
 	checkGC(DRAW);
 	long gdipGraphics = data.gdipGraphics;
 	if (gdipGraphics != 0) {
@@ -2103,6 +2133,12 @@ private class DrawOvalOperation extends Operation {
 }
 
 private void drawOvalInPixels (int x, int y, int width, int height) {
+	if (data.d2dTarget != 0) {
+		float rx = width * 0.5f;
+		float ry = height * 0.5f;
+		D2D.drawEllipse(data.d2dTarget, x + rx, y + ry, rx, ry, data.foreground, data.alpha / 255.0f, data.lineWidth);
+		return;
+	}
 	checkGC(DRAW);
 	long gdipGraphics = data.gdipGraphics;
 	if (gdipGraphics != 0) {
@@ -2256,6 +2292,10 @@ private class DrawPolygonOperation extends Operation {
 }
 
 private void drawPolygonInPixels(int[] pointArray) {
+	if (data.d2dTarget != 0) {
+		D2D.drawPolyline(data.d2dTarget, pointArray, pointArray.length / 2, data.foreground, data.alpha / 255.0f, data.lineWidth, true);
+		return;
+	}
 	checkGC(DRAW);
 	long gdipGraphics = data.gdipGraphics;
 	if (gdipGraphics != 0) {
@@ -2318,6 +2358,10 @@ private class DrawPolylineOperation extends Operation {
 }
 
 private void drawPolylineInPixels(int[] pointArray) {
+	if (data.d2dTarget != 0) {
+		D2D.drawPolyline(data.d2dTarget, pointArray, pointArray.length / 2, data.foreground, data.alpha / 255.0f, data.lineWidth, false);
+		return;
+	}
 	checkGC(DRAW);
 	long gdipGraphics = data.gdipGraphics;
 	if (gdipGraphics != 0) {
@@ -2384,6 +2428,18 @@ private class DrawRectangleOperation extends Operation {
 }
 
 private void drawRectangleInPixels (int x, int y, int width, int height) {
+	if (data.d2dTarget != 0) {
+		if (width < 0) {
+			x += width;
+			width = -width;
+		}
+		if (height < 0) {
+			y += height;
+			height = -height;
+		}
+		D2D.drawRectangle(data.d2dTarget, x, y, width, height, data.foreground, data.alpha / 255.0f, data.lineWidth);
+		return;
+	}
 	checkGC(DRAW);
 	long gdipGraphics = data.gdipGraphics;
 	if (gdipGraphics != 0) {
@@ -2486,6 +2542,18 @@ private class DrawRoundRectangleOperation extends Operation {
 }
 
 private void drawRoundRectangleInPixels (int x, int y, int width, int height, int arcWidth, int arcHeight) {
+	if (data.d2dTarget != 0) {
+		if (width < 0) {
+			x += width;
+			width = -width;
+		}
+		if (height < 0) {
+			y += height;
+			height = -height;
+		}
+		D2D.drawRoundRectangle(data.d2dTarget, x, y, width, height, Math.abs(arcWidth) * 0.5f, Math.abs(arcHeight) * 0.5f, data.foreground, data.alpha / 255.0f, data.lineWidth);
+		return;
+	}
 	checkGC(DRAW);
 	if (data.gdipGraphics != 0) {
 		drawRoundRectangleGdip(data.gdipGraphics, data.gdipPen, x, y, width, height, arcWidth, arcHeight);
@@ -2629,6 +2697,11 @@ private class DrawStringOperation extends Operation {
 }
 
 private void drawStringInPixels (String string, int x, int y, boolean isTransparent) {
+	if (data.d2dTarget != 0) {
+		long hFont = data.font != null ? SWTFontProvider.getFontHandle(data.font, data.nativeZoom) : 0;
+		D2D.drawText(data.d2dTarget, string, hFont, x, y, data.foreground, data.alpha / 255.0f);
+		return;
+	}
 	char[] buffer = string.toCharArray();
 	long gdipGraphics = data.gdipGraphics;
 	if (gdipGraphics != 0) {
@@ -3367,6 +3440,12 @@ private void fillGradientRectangleInPixels(int x, int y, int width, int height, 
 		fillRectangleInPixels(x, y, width, height);
 		return;
 	}
+	if (data.d2dTarget != 0) {
+		int fromColor = (fromRGB.red & 0xFF) | ((fromRGB.green & 0xFF) << 8) | ((fromRGB.blue & 0xFF) << 16);
+		int toColor = (toRGB.red & 0xFF) | ((toRGB.green & 0xFF) << 8) | ((toRGB.blue & 0xFF) << 16);
+		D2D.fillGradientRectangle(data.d2dTarget, x, y, width, height, fromColor, toColor, data.alpha / 255.0f, vertical);
+		return;
+	}
 	if (data.gdipGraphics != 0) {
 		initGdip();
 		PointF p1= new PointF(), p2 = new PointF();
@@ -3504,6 +3583,12 @@ private class FillOvalOperation extends Operation {
 
 private void fillOvalInPixels (int x, int y, int width, int height) {
 	checkNonDisposed();
+	if (data.d2dTarget != 0) {
+		float rx = width * 0.5f;
+		float ry = height * 0.5f;
+		D2D.fillEllipse(data.d2dTarget, x + rx, y + ry, rx, ry, data.background, data.alpha / 255.0f);
+		return;
+	}
 	checkGC(FILL);
 	if (data.gdipGraphics != 0) {
 		Gdip.Graphics_FillEllipse(data.gdipGraphics, data.gdipBrush, x, y, width, height);
@@ -3608,6 +3693,11 @@ private class FillPolygonOperation extends Operation {
 
 private void fillPolygonInPixels (int[] pointArray) {
 	checkNonDisposed();
+	if (data.d2dTarget != 0) {
+		boolean winding = OS.GetPolyFillMode(handle) == OS.WINDING;
+		D2D.fillPolygon(data.d2dTarget, pointArray, pointArray.length / 2, data.background, data.alpha / 255.0f, winding);
+		return;
+	}
 	checkGC(FILL);
 	if (data.gdipGraphics != 0) {
 		int mode = OS.GetPolyFillMode(handle) == OS.WINDING ? Gdip.FillModeWinding : Gdip.FillModeAlternate;
@@ -3671,6 +3761,18 @@ private class FillRectangleOperation extends Operation {
 
 void fillRectangleInPixels (int x, int y, int width, int height) {
 	checkNonDisposed();
+	if (data.d2dTarget != 0) {
+		if (width < 0) {
+			x += width;
+			width = -width;
+		}
+		if (height < 0) {
+			y += height;
+			height = -height;
+		}
+		D2D.fillRectangle(data.d2dTarget, x, y, width, height, data.background, data.alpha / 255.0f);
+		return;
+	}
 	checkGC(FILL);
 	if (data.gdipGraphics != 0) {
 		if (width < 0) {
@@ -3754,6 +3856,18 @@ private class FillRoundRectangleOperation extends Operation {
 
 private void fillRoundRectangleInPixels (int x, int y, int width, int height, int arcWidth, int arcHeight) {
 	checkNonDisposed();
+	if (data.d2dTarget != 0) {
+		if (width < 0) {
+			x += width;
+			width = -width;
+		}
+		if (height < 0) {
+			y += height;
+			height = -height;
+		}
+		D2D.fillRoundRectangle(data.d2dTarget, x, y, width, height, Math.abs(arcWidth) * 0.5f, Math.abs(arcHeight) * 0.5f, data.background, data.alpha / 255.0f);
+		return;
+	}
 	checkGC(FILL);
 	if (data.gdipGraphics != 0) {
 		fillRoundRectangleGdip(data.gdipGraphics, data.gdipBrush, x, y, width, height, arcWidth, arcHeight);
@@ -3876,7 +3990,7 @@ public int getAdvanceWidth(char ch) {
  */
 public boolean getAdvanced() {
 	checkNonDisposed();
-	return data.gdipGraphics != 0;
+	return data.gdipGraphics != 0 || data.d2dTarget != 0;
 }
 
 /**
@@ -4514,6 +4628,7 @@ public boolean getXORMode() {
 }
 
 void initGdip() {
+	if (data.d2dTarget != 0) return;
 	data.device.checkGDIP();
 	long gdipGraphics = data.gdipGraphics;
 	if (gdipGraphics != 0) return;
@@ -4790,6 +4905,17 @@ private class SetAdvancedOperation extends Operation {
 
 	@Override
 	void apply() {
+		if (data.d2dTarget != 0) {
+			if (!advanced) {
+				data.alpha = 0xFF;
+				while (data.d2dClipDepth > 0) {
+					D2D.popClip(data.d2dTarget);
+					data.d2dClipDepth--;
+				}
+				D2D.setTransform(data.d2dTarget, 1, 0, 0, 1, 0, 0);
+			}
+			return;
+		}
 		if (advanced && data.gdipGraphics != 0) return;
 		if (advanced) {
 			initGdip();
@@ -4848,6 +4974,13 @@ private class SetAntialiasOperation extends Operation {
 
 	@Override
 	void apply() {
+		if (data.d2dTarget != 0) {
+			if (antialias != SWT.DEFAULT && antialias != SWT.OFF && antialias != SWT.ON) {
+				SWT.error(SWT.ERROR_INVALID_ARGUMENT);
+			}
+			D2D.setAntialias(data.d2dTarget, antialias != SWT.OFF);
+			return;
+		}
 		if (data.gdipGraphics == 0 && antialias == SWT.DEFAULT) return;
 		int mode = 0;
 		switch (antialias) {
@@ -4902,6 +5035,10 @@ private class SetAlphaOperation extends Operation {
 
 	@Override
 	void apply() {
+		if (data.d2dTarget != 0) {
+			data.alpha = alpha & 0xFF;
+			return;
+		}
 		if (data.gdipGraphics == 0 && (alpha & 0xFF) == 0xFF) return;
 		initGdip();
 		data.alpha = alpha & 0xFF;
@@ -5102,6 +5239,15 @@ private class SetClippingOperation extends Operation {
 
 private void setClippingInPixels (int x, int y, int width, int height) {
 	checkNonDisposed();
+	if (data.d2dTarget != 0) {
+		while (data.d2dClipDepth > 0) {
+			D2D.popClip(data.d2dTarget);
+			data.d2dClipDepth--;
+		}
+		D2D.pushClip(data.d2dTarget, x, y, x + width, y + height);
+		data.d2dClipDepth = 1;
+		return;
+	}
 	long hRgn = OS.CreateRectRgn(x, y, x + width, y + height);
 	setClippingRegion(hRgn);
 	OS.DeleteObject(hRgn);
@@ -5882,6 +6028,12 @@ private class SetTextAntialiasOperation extends Operation {
 
 	@Override
 	void apply() {
+		if (data.d2dTarget != 0) {
+			if (antialias != SWT.DEFAULT && antialias != SWT.OFF && antialias != SWT.ON) {
+				SWT.error(SWT.ERROR_INVALID_ARGUMENT);
+			}
+			return;
+		}
 		if (data.gdipGraphics == 0 && antialias == SWT.DEFAULT) return;
 		int textMode = 0;
 		switch (antialias) {
@@ -5956,6 +6108,17 @@ private class SetTransformOperation extends Operation {
 
 	@Override
 	void apply() {
+		if (data.d2dTarget != 0) {
+			if (transform != null) {
+				float[] e = new float[6];
+				transform.getElements(e);
+				float scale = getZoom() / 100.0f;
+				D2D.setTransform(data.d2dTarget, e[0], e[1], e[2], e[3], e[4] * scale, e[5] * scale);
+			} else {
+				D2D.setTransform(data.d2dTarget, 1, 0, 0, 1, 0, 0);
+			}
+			return;
+		}
 		if (data.gdipGraphics == 0 && transform == null) return;
 		initGdip();
 		long identity = identity();

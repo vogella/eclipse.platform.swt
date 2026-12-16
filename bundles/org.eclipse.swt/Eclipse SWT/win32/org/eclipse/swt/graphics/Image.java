@@ -27,6 +27,7 @@ import java.util.stream.*;
 import org.eclipse.swt.*;
 import org.eclipse.swt.internal.*;
 import org.eclipse.swt.internal.DPIUtil.*;
+import org.eclipse.swt.internal.d2d.*;
 import org.eclipse.swt.internal.gdip.*;
 import org.eclipse.swt.internal.image.*;
 import org.eclipse.swt.internal.win32.*;
@@ -1056,6 +1057,13 @@ record GdipImage(long bitmap, long pixels) {
 			OS.HeapFree(hHeap, 0, pixels);
 		}
 	}
+}
+
+long getOrCreateD2DBitmap(long d2dTarget, ImageHandle imageHandle) {
+	if (imageHandle instanceof DestroyableImageHandle dih) {
+		return dih.getOrCreateD2DBitmap(d2dTarget);
+	}
+	return 0;
 }
 
 GdipImage createGdipImage(Integer zoom) {
@@ -3083,6 +3091,14 @@ private class DestroyableImageHandle implements InternalImageHandle {
 	private final int transparentPixel;
 	private int transparentColor = -1;
 	private boolean isDisposed;
+	private long d2dBitmap;
+
+	long getOrCreateD2DBitmap(long d2dTarget) {
+		if (isDisposed || d2dTarget == 0 || type != SWT.BITMAP) return 0;
+		if (d2dBitmap != 0) return d2dBitmap;
+		d2dBitmap = D2D.createBitmapFromHBitmap(d2dTarget, handle, transparentPixel);
+		return d2dBitmap;
+	}
 
 	DestroyableImageHandle(long handle, int zoom, int transparentPixel) {
 		this.handle = handle;
@@ -3506,6 +3522,10 @@ private class DestroyableImageHandle implements InternalImageHandle {
 		 * used for destruction, since handle() returns 0 for a disposed handle.
 		 */
 		isDisposed = true;
+		if (d2dBitmap != 0) {
+			D2D.destroyBitmap(d2dBitmap);
+			d2dBitmap = 0;
+		}
 		if (type == SWT.ICON) {
 			OS.DestroyIcon (handle);
 		} else {
