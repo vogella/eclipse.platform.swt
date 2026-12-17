@@ -33,9 +33,12 @@ import java.io.InputStream;
 import java.lang.ref.WeakReference;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.SWTException;
@@ -57,8 +60,11 @@ import org.eclipse.swt.graphics.Region;
 import org.eclipse.swt.graphics.Transform;
 import org.eclipse.swt.internal.DPIUtil;
 import org.eclipse.swt.tests.graphics.ImageDataTestHelper;
+import org.eclipse.swt.layout.FillLayout;
 import org.eclipse.swt.widgets.Canvas;
+import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Display;
+import org.eclipse.swt.widgets.Group;
 import org.eclipse.swt.widgets.Shell;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -248,6 +254,31 @@ public void test_copyAreaLorg_eclipse_swt_graphics_ImageII() {
 	image.dispose();
 }
 
+@Test
+public void test_copyAreaIIIIIIZ_doesNotRepaintSiblings() throws InterruptedException {
+	Shell shell = new Shell(display);
+	Composite first = new Composite(shell, SWT.NONE);
+	Composite second = new Composite(shell, SWT.NONE);
+	first.setBounds(0, 0, 80, 60);
+	second.setBounds(100, 0, 80, 60);
+	List<Rectangle> firstPaints = new ArrayList<>();
+	List<Rectangle> secondPaints = new ArrayList<>();
+	first.addPaintListener(e -> firstPaints.add(new Rectangle(e.x, e.y, e.width, e.height)));
+	second.addPaintListener(e -> secondPaints.add(new Rectangle(e.x, e.y, e.width, e.height)));
+	shell.setSize(300, 200);
+	shell.open();
+	SwtTestUtil.processEvents(500, () -> false);
+	firstPaints.clear();
+	secondPaints.clear();
+	GC gcFirst = new GC(first);
+	gcFirst.copyArea(0, 10, 80, 50, 0, 0);
+	gcFirst.dispose();
+	SwtTestUtil.processEvents(500, () -> false);
+	shell.dispose();
+	assertEquals(List.of(), secondPaints, "a sibling must not be repainted");
+	assertFalse(firstPaints.isEmpty(), "the receiver must be repainted");
+}
+
 private int scaleWithDeviceZoom(int value) {
 	// round like SWT does, truncating misses the pixel at fractional zoom
 	return pointToPixel(value, DPIUtil.getDeviceZoom());
@@ -310,6 +341,74 @@ public void test_drawImage_nonAutoScalableGC_bug_2504() throws InterruptedExcept
 	shell.dispose();
     target.dispose();
     image.dispose();
+}
+
+@Test
+public void test_copyAreaLorg_eclipse_swt_graphics_ImageII_fromControl() throws InterruptedException {
+	Shell shell = new Shell(display);
+	Canvas canvas = new Canvas(shell, SWT.NONE);
+	canvas.setSize(100, 80);
+	AtomicBoolean painted = new AtomicBoolean();
+	canvas.addPaintListener(e -> {
+		e.gc.setBackground(display.getSystemColor(SWT.COLOR_RED));
+		e.gc.fillRectangle(0, 0, 100, 80);
+		painted.set(true);
+	});
+	shell.open();
+	SwtTestUtil.processEvents(2000, () -> painted.get());
+	assertTrue(painted.get(), "paint listener was never called");
+
+	Image target = new Image(display, 40, 30);
+	GC controlGC = new GC(canvas);
+	controlGC.copyArea(target, 20, 10);
+	controlGC.dispose();
+
+	ImageData data = target.getImageData(DPIUtil.getDeviceZoom());
+	RGB center = data.palette.getRGB(data.getPixel(data.width / 2, data.height / 2));
+	assertEquals(getRealRGB(display.getSystemColor(SWT.COLOR_RED)), center);
+	target.dispose();
+	shell.dispose();
+}
+
+@Test
+public void test_copyAreaLorg_eclipse_swt_graphics_ImageII_fromScrolledBorderedComposite() throws InterruptedException {
+	assertCopyAreaFromControlStartsAtClientOrigin(shell -> new Composite(shell, SWT.BORDER | SWT.H_SCROLL | SWT.V_SCROLL));
+}
+
+@Test
+public void test_copyAreaLorg_eclipse_swt_graphics_ImageII_fromGroup() throws InterruptedException {
+	assertCopyAreaFromControlStartsAtClientOrigin(shell -> new Group(shell, SWT.NONE));
+}
+
+private void assertCopyAreaFromControlStartsAtClientOrigin(Function<Shell, Composite> factory) throws InterruptedException {
+	Shell shell = new Shell(display);
+	shell.setLayout(new FillLayout());
+	Composite control = factory.apply(shell);
+	AtomicBoolean painted = new AtomicBoolean();
+	control.addPaintListener(e -> {
+		e.gc.setBackground(display.getSystemColor(SWT.COLOR_WHITE));
+		e.gc.fillRectangle(0, 0, 100, 100);
+		e.gc.setBackground(display.getSystemColor(SWT.COLOR_RED));
+		e.gc.fillRectangle(0, 0, 4, 4);
+		painted.set(true);
+	});
+	shell.setSize(300, 300);
+	shell.open();
+	SwtTestUtil.processEvents(2000, () -> painted.get());
+	assertTrue(painted.get(), "paint listener was never called");
+
+	Image target = new Image(display, 20, 20);
+	GC controlGC = new GC(control);
+	controlGC.copyArea(target, 0, 0);
+	controlGC.dispose();
+
+	ImageData data = target.getImageData(DPIUtil.getDeviceZoom());
+	RGB red = getRealRGB(display.getSystemColor(SWT.COLOR_RED));
+	RGB white = getRealRGB(display.getSystemColor(SWT.COLOR_WHITE));
+	assertEquals(red, data.palette.getRGB(data.getPixel(scaleWithDeviceZoom(1), scaleWithDeviceZoom(1))));
+	assertEquals(white, data.palette.getRGB(data.getPixel(scaleWithDeviceZoom(8), scaleWithDeviceZoom(8))));
+	target.dispose();
+	shell.dispose();
 }
 
 @Test
@@ -769,6 +868,37 @@ public void test_fillRectangleLorg_eclipse_swt_graphics_Rectangle() {
 }
 
 @Test
+public void test_roundRectangleNegativeSizeAndArcs() {
+	assertArrayEquals(roundRectangleImageData(true, 10, 10, 40, 30, 12, 8),
+			roundRectangleImageData(true, 50, 40, -40, -30, -12, -8), "fillRoundRectangle");
+	assertArrayEquals(roundRectangleImageData(false, 10, 10, 40, 30, 12, 8),
+			roundRectangleImageData(false, 50, 40, -40, -30, -12, -8), "drawRoundRectangle");
+}
+
+private byte[] roundRectangleImageData(boolean fill, int x, int y, int width, int height, int arcWidth, int arcHeight) {
+	Image image = new Image(display, 60, 60);
+	GC imageGC = new GC(image);
+	try {
+		imageGC.setBackground(display.getSystemColor(SWT.COLOR_WHITE));
+		imageGC.fillRectangle(0, 0, 60, 60);
+		imageGC.setBackground(display.getSystemColor(SWT.COLOR_BLUE));
+		imageGC.setForeground(display.getSystemColor(SWT.COLOR_RED));
+		if (fill) {
+			imageGC.fillRoundRectangle(x, y, width, height, arcWidth, arcHeight);
+		} else {
+			imageGC.drawRoundRectangle(x, y, width, height, arcWidth, arcHeight);
+		}
+	} finally {
+		imageGC.dispose();
+	}
+	try {
+		return image.getImageData().data;
+	} finally {
+		image.dispose();
+	}
+}
+
+@Test
 public void test_fillRoundRectangleIIIIII() {
 	gc.fillRoundRectangle(10, 0, 20, 30, 3, 3);
 	gc.fillRoundRectangle(0, 0, 0, 0, 0, 0);
@@ -1146,6 +1276,14 @@ public void test_textExtentLjava_lang_String() {
 	gc.dispose();
 	SWTException e = assertThrows(SWTException.class, () -> gc.textExtent("abc"));
 	assertEquals(SWT.ERROR_GRAPHIC_DISPOSED, e.code);
+}
+
+@Test
+public void test_textExtent_unpairedSurrogate() {
+	Point plain = gc.textExtent("ab");
+	Point lone = gc.textExtent("a\uD83Db");
+	// the lone surrogate must be drawn as a glyph instead of dropping the whole string
+	assertTrue(lone.x > plain.x, "lone surrogate extent " + lone + " not wider than " + plain);
 }
 
 @Test

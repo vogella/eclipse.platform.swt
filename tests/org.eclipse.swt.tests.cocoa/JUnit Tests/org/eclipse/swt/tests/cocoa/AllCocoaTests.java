@@ -30,6 +30,14 @@ import org.junit.platform.suite.api.Suite;
 	Test_cocoa_AccessibleHitTest.class,
 	Test_cocoa_AccessibleChildActionNames.class,
 	Test_cocoa_GC.class,
+	Test_cocoa_Canvas.class,
+	Test_cocoa_Composite.class,
+	Test_cocoa_ImageAlphaData.class,
+	Test_cocoa_SystemColorsAppearance.class,
+	Test_cocoa_AccessibleChildValue.class,
+	Test_cocoa_AccessibleEnabled.class,
+	Test_cocoa_AccessibleNumericValue.class,
+	Test_cocoa_Button.class,
 })
 
 public class AllCocoaTests {
