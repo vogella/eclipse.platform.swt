@@ -1307,7 +1307,10 @@ private ImageData drawWithImageGcDrawer(int width, int height, int zoom) {
 		image.height = height;
 		image.currentDeviceZoom = zoom;
 	} else {
-		image = new Image(device, width, height);
+		// Draw on a surface at the requested zoom, so the result needs no pixel scaling
+		ImageData resultData = new ImageData(DPIUtil.pointToPixel(width, zoom), DPIUtil.pointToPixel(height, zoom), 24, new PaletteData (0xFF, 0xFF00, 0xFF0000));
+		Arrays.fill(resultData.data, (byte) 0xFF);
+		image = new Image(device, resultData, zoom);
 	}
 	GC gc = new GC(image, gcStyle);
 	try {
