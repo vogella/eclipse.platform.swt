@@ -640,7 +640,12 @@ void bringToTop (boolean force) {
 		if (GTK.GTK4) {
 			GTK4.gdk_toplevel_focus (gdkResource, display.lastUserEventTime);
 		} else {
-			GDK.gdk_window_focus (gdkResource, display.lastUserEventTime);
+			/*
+			 * Without a window manager gdk_window_focus() calls XSetInputFocus() itself, which the
+			 * X server ignores when the time is older than the last focus change, so use the current time.
+			 */
+			boolean noWindowManager = OS.isX11 () && display.getWorkArea () == null;
+			GDK.gdk_window_focus (gdkResource, noWindowManager ? GDK.GDK_CURRENT_TIME : display.lastUserEventTime);
 		}
 	}
 	display.activeShell = this;
